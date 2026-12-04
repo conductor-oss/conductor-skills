@@ -40,6 +40,26 @@ All official SDKs live under the `conductor-oss` GitHub org with the `*-sdk` nam
 
 All SDKs connect via the same env vars: `CONDUCTOR_SERVER_URL` (API base ending in `/api`), `CONDUCTOR_AUTH_KEY`, `CONDUCTOR_AUTH_SECRET`. Inject credential values through the worker's secret store or environment; never put them in source, workflow input, chat, or CLI arguments.
 
+### Worker credentials from a saved profile (Orkes)
+
+On Orkes (SKILL.md Rule 17) with a working saved profile, when a worker needs
+Conductor credentials, **offer** to write that profile's server URL, key and
+secret into a `.env` next to the worker without you seeing them, and wait for a
+yes before running:
+
+```bash
+python3 "$CONDUCTOR_API" --profile developer worker-env --out ./order-worker/.env   # --overwrite replaces existing CONDUCTOR_* lines
+```
+
+It writes `CONDUCTOR_SERVER_URL`, `CONDUCTOR_AUTH_KEY` and `CONDUCTOR_AUTH_SECRET`
+(mode 0600), keeps other lines, prints only the names and the path, adds the
+file to `.gitignore` inside a git repo, and refuses a profile without a key and
+secret. Never read or print that `.env` (like the profile YAML, Rule 5), and
+never tell the user to copy the key and secret out of the YAML. Tell them how
+it's loaded: `set -a; . ./.env; set +a` in the shell that starts the worker, or
+the language's dotenv support. **OSS** (only `CONDUCTOR_SERVER_URL` is needed)
+or **no saved profile** (env vars, CI): no offer.
+
 > **Why the WebFetch step matters.** The Python/JS/Java/Go patterns below are stable across recent versions but the API surface still drifts (e.g. Python switched runner classes; Java's `@WorkerTask` annotation gained options; Go module path moved org without changing the import). The .NET / Ruby / Rust SDKs are younger and their APIs shift more — fetch the README before scaffolding rather than trust an example below.
 
 ---

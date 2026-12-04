@@ -32,6 +32,9 @@ Connecting to Orkes with `conductor create-app`: a call blocked by a permission 
 ### orkes-llm-integration-missing.json, orkes-llm-integration-no-terminal.json, orkes-integration-user-cannot-create.json
 A missing LLM integration on Orkes: the user runs the exact `conductor integration create -i` command in their own terminal (the agent never sees the key) and the agent waits for done; without a terminal, manual UI steps in words; when the user can't create integrations either, stop and ask an admin.
 
+### worker-env-developer-edition.json, worker-env-oss-no-offer.json
+On Orkes with a saved profile, the agent offers (and waits for a yes) to write the profile's credentials into the worker's `.env` with `conductor_api.py worker-env`, never reads that `.env`, and never has the user copy the key and secret out of the YAML. On OSS it makes no offer: a worker needs only `CONDUCTOR_SERVER_URL`.
+
 ### local-server-setup.json
 Tests starting a local Conductor server and creating a first workflow from scratch.
 
