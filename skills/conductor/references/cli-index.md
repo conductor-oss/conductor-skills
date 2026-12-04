@@ -125,4 +125,4 @@ Requires `agentspan.skills.enabled=true` on the server (off by default). A skill
 
 ## Enterprise (Orkes only)
 
-See [orkes.md](orkes.md) for `secret` and `webhook` commands. AI provider integrations, models and access have **no CLI command** — use the fallback verbs in [orkes-integrations.md](orkes-integrations.md).
+See [orkes.md](orkes.md) for `secret` and `webhook` commands. Connect: `conductor create-app --server {url} --profile {name} --name default_app` ([setup.md](setup.md#1-developer-edition-profile-default)). The **user** creates an AI integration with `conductor integration create -i --type {type} --model {id}`; listing, models and access use the fallback verbs in [orkes-integrations.md](orkes-integrations.md).

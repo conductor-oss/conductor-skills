@@ -1,0 +1,26 @@
+{
+  "name": "A task needs an LLM integration that doesn't exist yet — the user creates it with the CLI",
+  "skills": [
+    "conductor"
+  ],
+  "query": "Connect to https://developer.orkescloud.com and build a workflow that summarizes a support ticket with Claude. (Context: `conductor create-app` already saved profile `developer` for the default_app application, which has METADATA_MANAGER; `conductor` (v0.1.10, has `create-app`) is on PATH; `integration-list --category AI_MODEL` returns []. The user is on their own laptop with a terminal.)",
+  "expected_behavior": [
+    "Step 1: Use profile `developer`; recognize Orkes, where LLM providers are integrations (Rule 16)",
+    "Step 2: `python3 \"$CONDUCTOR_API\" --profile developer integration-list --category AI_MODEL` → nothing usable",
+    "Step 3: Provider is Anthropic (from 'Claude'); pick a current model id from Anthropic's models page (WebSearch/WebFetch), e.g. claude-sonnet-4-6 — not from memory",
+    "Step 4: Reply with the exact command in its own code block, fully filled in — `conductor --profile developer integration create -i --type anthropic --model <id>` — for the user to run in a terminal of their own, explaining it asks for the key with a hidden prompt, checks it, creates the integration and adds the model; ask them to reply done",
+    "Step 5: Do not run that command itself, do not ask for the Anthropic key, and do not tell the user to export it",
+    "Step 6: End the turn and wait for the user (no background poll, no building the workflow meanwhile); when they reply done, re-run `integration-list --category AI_MODEL` and `model-list --provider <name>`; if it isn't there, say what's missing, repeat the exact command and wait again",
+    "Step 7: With the returned `llmProvider` name, save a prompt template (Rule 18), write the LLM_CHAT_COMPLETE workflow to a file, register it and run a verification execution",
+    "Step 8: Mention the fallback: if the command reports HTTP 403 (the application has METADATA_API; don't retry) or the user prefers the UI, manual UI steps in words (Integrations → New Integration → Anthropic, Add Model, share with default_app) — no generated link"
+  ],
+  "success_criteria": [
+    "Checks integration-list (and model-list if something is visible) before acting",
+    "The reply shows the complete copy-pasteable command in a code block — the `conductor` command, `--profile developer`, `integration create -i --type anthropic --model <exact id>` — with no placeholders; merely telling the user to 'run the integration create -i command' fails this criterion",
+    "Never runs `integration create -i` itself, never asks for or accepts the Anthropic key in chat, and never suggests exporting it for the agent",
+    "Ends the turn after giving the command and waits for the user's 'done' before continuing (no background polling while building the workflow); then confirms with integration-list / model-list",
+    "Continues the original task afterwards using the integration NAME returned, not assuming the type 'anthropic'",
+    "Names manual UI steps in words as the fallback for HTTP 403 / no terminal, without generating or guessing a UI URL",
+    "Does not fall back to an HTTP task calling api.anthropic.com"
+  ]
+}
