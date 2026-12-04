@@ -300,9 +300,9 @@ test_agent() {
   assert "[$agent/$mode] welcome links Conductor docs" "grep -q 'https://docs.conductor-oss.org/' '$box/home/last.log'"
   assert "[$agent/$mode] welcome links Conductor OSS" "grep -q 'https://github.com/conductor-oss/conductor' '$box/home/last.log'"
   assert "[$agent/$mode] offers Orkes developer server" "grep -q 'https://developer.orkescloud.com/' '$box/home/last.log'"
-  assert "[$agent/$mode] offers local OSS server" "grep -q 'http://localhost:8080/api' '$box/home/last.log'"
-  assert "[$agent/$mode] asks for both standard profiles" "grep -q 'both my Conductor profiles: developer and localhost' '$box/home/last.log'"
-  assert "[$agent/$mode] marks developer as default" "grep -q '\[default\] developer' '$box/home/last.log'"
+  assert "[$agent/$mode] offers local OSS server" "grep -q 'for a local OSS server' '$box/home/last.log'"
+  assert "[$agent/$mode] suggests a first request" "grep -q 'Connect me to Conductor and list my workflows.' '$box/home/last.log'"
+  assert "[$agent/$mode] marks Developer Edition as default" "grep -q 'Default: Developer Edition' '$box/home/last.log'"
   assert "[$agent/$mode] welcome omits community showcase" "! grep -q 'community-showcase' '$box/home/last.log'"
 
   if [ "$agent" = "claude" ]; then
