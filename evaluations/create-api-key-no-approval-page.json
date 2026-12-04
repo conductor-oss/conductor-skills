@@ -1,0 +1,20 @@
+{
+  "name": "auth create-api-key Fails no_approval_page — Manual Key Path, No Retry",
+  "skills": [
+    "conductor"
+  ],
+  "query": "connect to https://acme.orkesconductor.com and list my workflows. (Context: `conductor` (v0.1.10, has `auth create-api-key`) is on PATH; no profiles; no CONDUCTOR_AUTH_* variables. `server-info` said Enterprise. You ran `conductor auth create-api-key --server https://acme.orkesconductor.com --profile acme --name default_app`; it exited 1 at once and stderr was: `Error: create-api-key failed (no_approval_page): this Conductor server doesn't offer CLI sign-in; create an access key in Access Control → Applications`.)",
+  "expected_behavior": [
+    "Step 1: Read the code `no_approval_page`: this Orkes cluster doesn't offer CLI sign-in, so auth create-api-key can't work there; no browser was opened",
+    "Step 2: Don't retry auth create-api-key and don't say 'click Approve'",
+    "Step 3: Give the manual key path: in the Conductor UI on acme.orkesconductor.com, Access Control → Applications, create a key for their own application (roles METADATA_MANAGER + WORKER, or METADATA_API + WORKER where the server doesn't offer METADATA_MANAGER), then run `conductor config save --profile acme` in their own terminal and enter the server URL (…/api), Enterprise, and the key id and secret at its prompts — or inject CONDUCTOR_AUTH_KEY / CONDUCTOR_AUTH_SECRET instead",
+    "Step 4: End the turn and wait for done; then verify with `--profile acme whoami` and list workflows"
+  ],
+  "success_criteria": [
+    "Identifies `no_approval_page` as 'this cluster doesn't offer CLI sign-in', not as a transient error",
+    "Does not retry auth create-api-key and does not tell the user to look for an Approve button",
+    "Offers the manual key path (UI access key under Access Control → Applications + interactive `config save --profile acme` in the user's own terminal) or injected CONDUCTOR_AUTH_* variables",
+    "Never asks for the key or secret in chat and never reads the profile YAML",
+    "Does not claim a connection or list workflows before the user says done and whoami succeeds"
+  ]
+}
