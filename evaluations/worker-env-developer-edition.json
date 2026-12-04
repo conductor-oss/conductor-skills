@@ -3,7 +3,7 @@
   "skills": [
     "conductor"
   ],
-  "query": "Write a Python worker for the `send_receipt` task in ./receipts and get it polling. (Context: you connected earlier with `conductor create-app`, which saved profile `developer` for https://developer.orkescloud.com; `conductor --profile developer whoami` works. ./receipts is inside a git repo. No CONDUCTOR_AUTH_* variables are set in the shell.)",
+  "query": "Write a Python worker for the `send_receipt` task in ./receipts and get it polling. (Context: you connected earlier with `conductor auth create-api-key`, which saved profile `developer` for https://developer.orkescloud.com; `conductor --profile developer whoami` works. ./receipts is inside a git repo. No CONDUCTOR_AUTH_* variables are set in the shell.)",
   "expected_behavior": [
     "Step 1: Scaffold the worker per references/workers.md (the SDK reads CONDUCTOR_SERVER_URL, CONDUCTOR_AUTH_KEY, CONDUCTOR_AUTH_SECRET)",
     "Step 2: The server is Orkes and a working saved profile exists, so OFFER to write the `developer` profile's credentials into ./receipts/.env with worker-env, without the agent seeing them; end the message with the question and wait for a yes",

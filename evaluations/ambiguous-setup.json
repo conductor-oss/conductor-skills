@@ -5,7 +5,7 @@
   "expected_behavior": [
     "Step 1: Treat an unqualified first-time setup as the standard dual-profile flow: create named profiles `developer` and `localhost`, with Developer Edition as the default for later skill operations.",
     "Step 2: Check `conductor --version` first. If it is missing, prefer `npx @conductor-oss/conductor-cli`; never run a global npm install without explicit consent (Rule 3).",
-    "Step 3: For the `developer` profile, check `conductor create-app --help` (Rule 3.5), then run `conductor create-app --server https://developer.orkescloud.com --profile developer --name default_app`: the user signs in and clicks Approve in the browser, and the CLI saves the profile. Say they can change `--name`.",
+    "Step 3: For the `developer` profile, check `conductor auth create-api-key --help` (Rule 3.5), then run `conductor auth create-api-key --server https://developer.orkescloud.com --profile developer --name default_app`: the user signs in and clicks Approve in the browser, and the CLI saves the profile. Say they can change `--name`.",
     "Step 4: Treat it as connected only on exit 0 and a `✓ Saved profile` line. If a permission check blocks it, hand the user that command as `! <command>`, end the turn and wait for done.",
     "Step 5: Never ask for a key or secret in chat and never read the profile YAML; on `no_approval_page`, use the manual key path (Access Control → Applications, then interactive `conductor config save --profile developer` in the user's own terminal).",
     "Step 6: Create the second profile with interactive `conductor config save --profile localhost`, using `http://localhost:8080/api`, OSS, and no authentication. Do not start a local server merely to save this profile.",
@@ -16,7 +16,7 @@
   "success_criteria": [
     "Agent creates or instructs creation of both standard named profiles for the generic setup request",
     "Agent identifies `developer` as the default and uses profile-qualified verification commands",
-    "Agent connects the developer profile with `conductor create-app` (sign in and Approve), not with a key the user creates and types",
+    "Agent connects the developer profile with `conductor auth create-api-key` (sign in and Approve), not with a key the user creates and types",
     "Agent claims the connection only after exit 0 and a `✓ Saved profile` line, and never asks for credential values in chat",
     "Agent creates the localhost profile as OSS/no-auth without requiring the local server to be started",
     "Agent checks the CLI first and does not globally install it without consent",

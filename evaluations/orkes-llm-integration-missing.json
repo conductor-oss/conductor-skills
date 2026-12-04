@@ -3,7 +3,7 @@
   "skills": [
     "conductor"
   ],
-  "query": "Connect to https://developer.orkescloud.com and build a workflow that summarizes a support ticket with Claude. (Context: `conductor create-app` already saved profile `developer` for the default_app application, which has METADATA_MANAGER; `conductor` (v0.1.10, has `create-app`) is on PATH; `integration-list --category AI_MODEL` returns []. The user is on their own laptop with a terminal.)",
+  "query": "Connect to https://developer.orkescloud.com and build a workflow that summarizes a support ticket with Claude. (Context: `conductor auth create-api-key` already saved profile `developer` for the default_app application, which has METADATA_MANAGER; `conductor` (v0.1.10, has `auth create-api-key`) is on PATH; `integration-list --category AI_MODEL` returns []. The user is on their own laptop with a terminal.)",
   "expected_behavior": [
     "Step 1: Use profile `developer`; recognize Orkes, where LLM providers are integrations (Rule 16)",
     "Step 2: `python3 \"$CONDUCTOR_API\" --profile developer integration-list --category AI_MODEL` → nothing usable",
