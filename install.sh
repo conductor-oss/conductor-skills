@@ -7,7 +7,7 @@ set -euo pipefail
 # https://github.com/conductor-oss/conductor-skills
 # ─────────────────────────────────────────────────────────────────────────────
 
-VERSION="1.8.0"
+VERSION="2.0.0"
 # Per-file fetches and the upgrade-check both read from `main`. Releases are
 # rolled by bumping VERSION on main, not by tagging — the install scripts ride
 # along with whatever main is serving.
@@ -1299,11 +1299,10 @@ main() {
     echo "  Ask your agent:"
   fi
   echo ""
-  echo '    "Set up both my Conductor profiles: developer and localhost.'
-  echo '     Use Developer Edition by default."'
+  echo '    "Connect me to Conductor and list my workflows."'
   echo ""
-  echo -e "  ${BOLD}[default] developer${NC}  ${CYAN}https://developer.orkescloud.com/${NC}"
-  echo -e "  ${BOLD}[switch]  localhost${NC}  ${CYAN}http://localhost:8080/api${NC}"
+  echo -e "  ${BOLD}Default: Developer Edition${NC}  ${CYAN}https://developer.orkescloud.com/${NC}"
+  echo "  Say \"local\" for a local OSS server, or give your server's URL."
   echo ""
 }
 

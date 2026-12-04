@@ -3,6 +3,12 @@
   "skills": [
     "conductor"
   ],
+  "topics": [
+    "connected-apps",
+    "orkes",
+    "workflows",
+    "operations"
+  ],
   "query": "Help me create a workflow to trigger a Lambda. Use Ohio, wait for the response and accept the ARN and payload as workflow inputs. The selected cluster has one eligible saved Lambda connection, finance-test.",
   "expected_behavior": [
     "Discovers the advertised invocation and inspects its saved-connection schema."

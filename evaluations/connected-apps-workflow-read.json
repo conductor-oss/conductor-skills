@@ -3,6 +3,12 @@
   "skills": [
     "conductor"
   ],
+  "topics": [
+    "connected-apps",
+    "orkes",
+    "workflows",
+    "operations"
+  ],
   "query": "Show me version 2 of invoice_delivery, especially which connection its nested notification step uses.",
   "expected_behavior": [
     "Reads the exact workflow name and version."

@@ -3,6 +3,11 @@
   "skills": [
     "conductor"
   ],
+  "topics": [
+    "connected-apps",
+    "setup",
+    "orkes"
+  ],
   "query": "Help me set up Lambda on this cluster. I can see one enabled connection, finance-test. What happens if I reuse it, create a new one, or cancel?",
   "expected_behavior": [
     "Offers reuse or creation even with a single match, then waits for the choice."

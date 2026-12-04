@@ -3,6 +3,11 @@
   "skills": [
     "conductor"
   ],
+  "topics": [
+    "connected-apps",
+    "setup",
+    "orkes"
+  ],
   "query": "List my S3 buckets through Conductor.",
   "expected_behavior": [
     "Discover the installed provider and visible connections from the current cluster",

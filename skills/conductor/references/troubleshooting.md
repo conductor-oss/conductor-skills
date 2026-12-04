@@ -12,9 +12,14 @@
 | Symptom | Likely cause | Fix |
 |---------|--------------|-----|
 | `conductor: command not found` | CLI not installed | Run `npx @conductor-oss/conductor-cli ...`, or ask the user before global install (see [setup.md](setup.md)). If npm itself is missing, fall back to `scripts/conductor_api.py`. |
+| `Error: create-app failed (<code>)` | Connect step failed | [setup.md → If create-app fails](setup.md#if-create-app-fails) |
+| `create-app failed (no_approval_page)` | This Orkes cluster doesn't offer CLI sign-in | Don't retry: [setup.md → Manual key path](setup.md#manual-key-path) |
+| `create-app failed (no_launchpad)` | Older CLI; same meaning as `no_approval_page` | Don't retry: [setup.md → Manual key path](setup.md#manual-key-path) |
+| `create-app failed (oss_server)` | Open-source Conductor; it needs no access key | Connect without auth: [setup.md → Connect: OSS](setup.md#4-connect-oss) |
+| `unknown command "create-app"` / `"integration"` | CLI too old for that command | SKILL.md Rule 3.5: ask, then `conductor update`. Other commands work with the old CLI. |
 | `Connection refused` / `URLError` | Server not running, or wrong URL | Verify `CONDUCTOR_SERVER_URL`. A remote root/UI URL normally needs `/api` appended exactly once. For local servers run `conductor server status`. |
 | `401 Unauthorized` | Missing, incomplete, or invalid auth | Securely inject either `CONDUCTOR_AUTH_TOKEN` or both `CONDUCTOR_AUTH_KEY` + `CONDUCTOR_AUTH_SECRET`; the CLI, SDKs, and Python fallback exchange an Orkes key pair automatically. Never print the values. Re-run `conductor workflow list` to confirm. |
-| `403 Forbidden` | Token valid but lacks permissions | Confirm with the user that the credentials have access to the target workflow/namespace. |
+| `403 Forbidden` | Token valid but lacks permissions | Confirm with the user that the credentials have access to the target workflow/namespace. A `create-app` key with `METADATA_API` (some servers grant it instead of `METADATA_MANAGER`) gets 403 on other people's workflows and on `integration create -i`: don't retry ([setup.md](setup.md#5-connect-orkes)). |
 | `404 Not Found` from `/token` during key/secret auth | Wrong API base or a non-Orkes server | Normalize the Orkes root URL to end in `/api` and set `CONDUCTOR_SERVER_TYPE=Enterprise` for the CLI. Plain OSS servers do not provide the Orkes token-exchange endpoint. |
 | `404 Not Found` | Wrong workflow name, version, or execution ID | Run `conductor workflow list` or `conductor workflow search` to find the correct identifier. |
 | Workflow stuck on a SIMPLE task | No worker polling for that task type | Run `conductor task queue-size --task-type {name}` — if size > 0 and growing, no worker is consuming. Scaffold a worker (see [workers.md](workers.md)). |

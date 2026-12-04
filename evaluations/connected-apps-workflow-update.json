@@ -3,6 +3,12 @@
   "skills": [
     "conductor"
   ],
+  "topics": [
+    "connected-apps",
+    "orkes",
+    "workflows",
+    "operations"
+  ],
   "query": "Update version 2 of order_receipt to send an email only for orders above 100. Keep the current integration, other steps and version.",
   "expected_behavior": [
     "Retrieves the complete existing version before editing."

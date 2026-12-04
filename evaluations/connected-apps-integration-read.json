@@ -3,6 +3,11 @@
   "skills": [
     "conductor"
   ],
+  "topics": [
+    "connected-apps",
+    "setup",
+    "orkes"
+  ],
   "query": "Which S3 integrations can I use, and what is configured on receipts-test?",
   "expected_behavior": [
     "Uses --json for both integration types and integration list, filters the list by the discovered S3 type, then uses get by name."
