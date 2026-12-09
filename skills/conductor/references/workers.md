@@ -42,23 +42,26 @@ All SDKs connect via the same env vars: `CONDUCTOR_SERVER_URL` (API base ending 
 
 ### Worker credentials from a saved profile (Orkes)
 
-On Orkes (SKILL.md Rule 17) with a working saved profile, when a worker needs
-Conductor credentials, **offer** to write that profile's server URL, key and
-secret into a `.env` next to the worker without you seeing them, and wait for a
-yes before running:
+Orkes + a saved profile: **offer** to write its URL, key and secret
+into a `.env` beside the worker; wait for a yes. The pipe keeps them from you:
 
 ```bash
-python3 "$CONDUCTOR_API" --profile developer worker-env --out ./order-worker/.env   # --overwrite replaces existing CONDUCTOR_* lines
+conductor --profile developer config show --json --show-secrets | python3 -c '
+import json, os, sys
+out, v = sys.argv[1], {e["key"]: e["value"] for e in json.load(sys.stdin)["values"]}
+n = {"server": "CONDUCTOR_SERVER_URL", "auth-key": "CONDUCTOR_AUTH_KEY", "auth-secret": "CONDUCTOR_AUTH_SECRET"}
+if not all(v.get(k) for k in n): sys.exit("incomplete profile; nothing written")
+fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+os.write(fd, "".join(f"{e}={v[k]}\n" for k, e in n.items()).encode())
+print("wrote", *n.values())
+' ./order-worker/.env
 ```
 
-It writes `CONDUCTOR_SERVER_URL`, `CONDUCTOR_AUTH_KEY` and `CONDUCTOR_AUTH_SECRET`
-(mode 0600), keeps other lines, prints only the names and the path, adds the
-file to `.gitignore` inside a git repo, and refuses a profile without a key and
-secret. Never read or print that `.env` (like the profile YAML, Rule 5), and
-never tell the user to copy the key and secret out of the YAML. Tell them how
-it's loaded: `set -a; . ./.env; set +a` in the shell that starts the worker, or
-the language's dotenv support. **OSS** (only `CONDUCTOR_SERVER_URL` is needed)
-or **no saved profile** (env vars, CI): no offer.
+Change only profile and path; keep the pipe (Rule 5). It writes 0600, prints
+names only, refuses a bad profile or existing `.env` (ask the user).
+`unknown flag` = CLI too old (Rule 3.5). If `git check-ignore -q .env` fails
+there, add `.env` to the `.gitignore` beside it. Don't read the `.env`. Load:
+`set -a; . ./.env; set +a` or dotenv. **OSS** / **no profile**: no offer.
 
 > **Why the WebFetch step matters.** The Python/JS/Java/Go patterns below are stable across recent versions but the API surface still drifts (e.g. Python switched runner classes; Java's `@WorkerTask` annotation gained options; Go module path moved org without changing the import). The .NET / Ruby / Rust SDKs are younger and their APIs shift more — fetch the README before scaffolding rather than trust an example below.
 

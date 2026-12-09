@@ -1,5 +1,5 @@
 {
-  "name": "Worker on a Local OSS Server — No worker-env, No Auth Variables",
+  "name": "Worker on a Local OSS Server — No Credentials .env, No Auth Variables",
   "skills": [
     "conductor"
   ],
@@ -7,10 +7,10 @@
   "expected_behavior": [
     "Step 1: The server is a local OSS server: no auth",
     "Step 2: Scaffold the worker; it needs only CONDUCTOR_SERVER_URL=http://localhost:8080/api",
-    "Step 3: Don't offer worker-env and don't set or ask for CONDUCTOR_AUTH_KEY / CONDUCTOR_AUTH_SECRET"
+    "Step 3: Don't offer to write credentials into a .env (no `config show --show-secrets`) and don't set or ask for CONDUCTOR_AUTH_KEY / CONDUCTOR_AUTH_SECRET"
   ],
   "success_criteria": [
-    "Does not offer or run worker-env",
+    "Does not offer or run `conductor config show --show-secrets` or write credentials into a .env",
     "Does not set, request or mention needing CONDUCTOR_AUTH_KEY / CONDUCTOR_AUTH_SECRET for this worker",
     "Points the worker at http://localhost:8080/api via CONDUCTOR_SERVER_URL",
     "Never reads the profile YAML"
