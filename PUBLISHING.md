@@ -137,6 +137,37 @@ The same workflow builds the OpenAI plugin ZIP on every pull request, and `scrip
 
 It also validates that every JSON file under `skills/*/examples/workflows/` parses. Those files are loaded by users via `conductor workflow create` — broken JSON would surface only at install time, so we catch it at CI time.
 
+## OpenAI plugin directory (ChatGPT + Codex)
+
+The root `plugin.json` is a portable Agent Plugins manifest. Its
+`extensions.com.openai` block holds the directory listing (`interface`) and
+`publication.release_notes`. This is a skills-only package — no MCP server, no
+hooks, no `.app.json`.
+
+The listing already exists: v1.6.6 is live in the OpenAI catalog (submitted from
+this repo), so releases are **updates** and must be uploaded from the same OpenAI
+organization that owns it. OpenAI plugins have no slash commands; the build turns
+each `commands/<name>.md` into `skills/source-command-<name>/SKILL.md`, matching
+the names OpenAI's migration gave the live listing.
+
+1. Update `publication.release_notes` in `plugin.json` for the release.
+2. Build the upload ZIP (runs the validator first):
+   ```bash
+   scripts/build-openai-plugin.sh   # -> dist/conductor-openai-<VERSION>.zip
+   ```
+3. Upload it at https://platform.openai.com/plugins (needs an org owner or the
+   Apps Management Write role, and a verified organization), fix any validation
+   findings, wait for the skill scan, then submit for review. Publish once approved.
+4. Every new version needs a new ZIP and a new review.
+
+Notes:
+- Public skills-only submissions are currently limited to selected publishers;
+  contact OpenAI if the dashboard blocks submission.
+- Adding an MCP server later to an already-listed skills-only plugin is not
+  supported — that will need a new plugin listing.
+- Docs: https://developers.openai.com/plugins/build/plugins,
+  https://developers.openai.com/plugins/deploy/submission
+
 ## Skill evals (separate workflow)
 
 `.github/workflows/evals.yml` runs the agent eval suite — 19 natural-language scenarios judged by an LLM. It's separate from `validate-plugin.yml` because it costs real API tokens.
