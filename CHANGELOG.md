@@ -2,7 +2,30 @@
 
 All notable changes to the Conductor Skills plugin are documented here. Versions
 correspond to the shared `VERSION` file (see [PUBLISHING.md](PUBLISHING.md) for
-what that means across the three distribution channels).
+what that means across the four distribution channels).
+
+## 1.9.0
+
+### Added
+
+- OpenAI plugin directory channel: a skills-only, desktop-only plugin for the
+  ChatGPT desktop app and Codex.
+- `scripts/build_openai_plugin.py` builds the submission ZIP
+  (`dist/conductor-openai-plugin-<VERSION>.zip`) with the same bytes on every
+  build.
+- `Release OpenAI Plugin` workflow: a `vX.Y.Z` tag validates, builds the ZIP,
+  and attaches it to a GitHub Release. The portal upload stays manual.
+- `scripts/validate_plugin.py` checks root `plugin.json` and every skill
+  against the OpenAI plugin directory limits.
+
+### Changed
+
+- OpenAI listing fields moved into root `plugin.json` under
+  `extensions.com.openai`, the path OpenAI reads.
+
+### Removed
+
+- `.openai/plugin.json`.
 
 ## 1.8.0
 
