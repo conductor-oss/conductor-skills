@@ -7,8 +7,7 @@ Checks:
   3. Plugin version matches VERSION across every file that duplicates it:
      .claude-plugin/plugin.json, .claude-plugin/marketplace.json,
      package.json, install.sh, install.ps1, root plugin.json,
-     .cursor-plugin/plugin.json, .cursor-plugin/marketplace.json,
-     .openai/plugin.json.
+     .cursor-plugin/plugin.json, .cursor-plugin/marketplace.json.
   4. Each plugin's `source` path resolves and contains a SKILL.md.
   5. Frontmatter `name` in SKILL.md matches the plugin entry name.
   6. Installer parity: the SKILL_FILES lists in install.sh and install.ps1 ship
@@ -20,6 +19,10 @@ Checks:
   9. Eval context-size budget — the bytes run_evals.py puts in the system prompt.
   10. Amp's public installer contract: help, detection, shared paths, and
       shared install/uninstall handling on Unix and PowerShell.
+  11. OpenAI plugin directory listing (root plugin.json
+      `extensions.com.openai.interface`): field limits, HTTPS links, square
+      icon assets that exist on disk, and Agent Skills name/description limits
+      for every skill in the upload ZIP.
 
 Exits non-zero on any failure. No third-party dependencies.
 """
@@ -507,6 +510,131 @@ def check_ci_shards() -> None:
             fail(f"evaluations/{name} matches {len(hits)} CI shards: {hits}")
 
 
+# ---------------------------------------------------------------------------
+# OpenAI plugin directory listing
+# ---------------------------------------------------------------------------
+
+OPENAI_REQUIRED = ("displayName", "shortDescription", "longDescription", "developerName", "category")
+OPENAI_URLS = ("websiteURL", "supportURL", "privacyPolicyURL", "termsOfServiceURL")
+OPENAI_LIMITS = {"displayName": 30, "shortDescription": 30, "longDescription": 4000, "developerName": 80}
+
+
+def _image_size(path: Path) -> tuple[float, float] | None:
+    """(width, height) of a PNG (IHDR) or SVG (width/height or viewBox); None if unknown."""
+    data = path.read_bytes()
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+    if path.suffix.lower() == ".svg":
+        text = data.decode("utf-8", "replace")
+        m = re.search(r'viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)\s*"', text)
+        if m:
+            return float(m.group(1)), float(m.group(2))
+    return None
+
+
+def _frontmatter_value(path: Path, key: str) -> str | None:
+    """Single-line `key:` value from YAML frontmatter, quotes stripped."""
+    text = path.read_text()
+    end = text.find("\n---", 3)
+    if not text.startswith("---") or end == -1:
+        return None
+    for line in text[3:end].splitlines():
+        if line.startswith(f"{key}:"):
+            return line.split(":", 1)[1].strip().strip('"').strip("'")
+    return None
+
+
+def check_openai_listing() -> None:
+    """Root plugin.json carries the ChatGPT/Codex directory listing under
+    extensions.com.openai. Catch what the submission dashboard would reject."""
+    path = ROOT / "plugin.json"
+    if not path.exists():
+        return
+    try:
+        manifest = json.loads(path.read_text())
+    except json.JSONDecodeError:
+        return  # reported by the version check
+    name = manifest.get("name")
+    if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name) or len(name) > 64:
+        fail(f"plugin.json: name {name!r} must be <=64 lowercase letters/digits/single hyphens")
+    extensions = manifest.get("extensions")
+    openai = extensions.get("com.openai") if isinstance(extensions, dict) else None
+    if not isinstance(openai, dict):
+        fail("plugin.json: missing extensions.com.openai (ChatGPT/Codex directory listing)")
+        return
+    ui = openai.get("interface")
+    where = "plugin.json extensions.com.openai.interface"
+    if not isinstance(ui, dict):
+        fail(f"{where}: must be an object")
+        return
+
+    def text(key: str) -> str:
+        value = ui.get(key, "")
+        if not isinstance(value, str):
+            fail(f"{where}: {key} must be a string, got {value!r}")
+            return ""
+        return value
+
+    for key in OPENAI_REQUIRED:
+        if not text(key):
+            fail(f"{where}: missing {key!r}")
+    for key, limit in OPENAI_LIMITS.items():
+        if len(text(key)) > limit:
+            fail(f"{where}: {key} is {len(ui[key])} chars (max {limit})")
+    for key in OPENAI_URLS:
+        url = text(key)
+        if not url.startswith("https://") or "example.com" in url:
+            fail(f"{where}: {key} must be a real HTTPS URL, got {url!r}")
+    prompts = ui.get("defaultPrompt", [])
+    if (
+        not isinstance(prompts, list)
+        or len(prompts) > 3
+        or any(not isinstance(p, str) or len(p) > 128 for p in prompts)
+    ):
+        fail(f"{where}: defaultPrompt must be a list of at most 3 strings of <=128 chars")
+    for key in ("brandColor", "brandColorDark"):
+        if key in ui and not re.fullmatch(r"#[0-9A-Fa-f]{6}", text(key)):
+            fail(f"{where}: {key} must be #RRGGBB")
+    for key in ("logo", "logoDark", "composerIcon", "composerIconDark"):
+        if key not in ui:
+            continue
+        rel = text(key)
+        asset = (ROOT / rel).resolve()
+        # The upload ZIP only packages git-tracked files under assets/
+        # (scripts/build-openai-plugin.sh), so the reference must land there.
+        if (
+            not rel.startswith("./")
+            or not asset.is_relative_to((ROOT / "assets").resolve())
+            or not asset.is_file()
+        ):
+            fail(f"{where}: {key} {rel!r} must be an existing file under ./assets/")
+            continue
+        if (ROOT / ".git").exists() and subprocess.run(
+            ["git", "-C", str(ROOT), "ls-files", "--error-unmatch", str(asset)],
+            capture_output=True,
+        ).returncode:
+            fail(f"{where}: {key} {rel!r} is not tracked by git, so the build would omit it")
+        if asset.stat().st_size > 5 * 1024 * 1024:
+            fail(f"{where}: {key} {rel!r} exceeds 5 MiB")
+        size = _image_size(asset)
+        if size is None:
+            warn(f"{where}: could not read dimensions of {rel!r}")
+        elif size[0] != size[1] or size[0] < 48:
+            fail(f"{where}: {key} {rel!r} must be square and >=48px, got {size[0]:g}x{size[1]:g}")
+
+    # Agent Skills limits for every skill in the ZIP — commands ship as
+    # source-command-<name> skills (scripts/build-openai-plugin.sh).
+    skills = [(p, p.parent.name) for p in sorted(ROOT.glob("skills/*/SKILL.md"))]
+    skills += [(p, f"source-command-{p.stem}") for p in sorted((ROOT / "commands").glob("*.md"))]
+    for skill_md, skill_name in skills:
+        rel = skill_md.relative_to(ROOT)
+        if len(skill_name) > 64 or not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", skill_name):
+            fail(f"{rel}: skill name {skill_name!r} must be <=64 lowercase letters/digits/single hyphens")
+        description = _frontmatter_value(skill_md, "description") or ""
+        if not 1 <= len(description) <= 1024:
+            fail(f"{rel}: description is {len(description)} chars (Agent Skills allows 1-1024)")
+
+
 def eval_context_size() -> int:
     """Size of the skill context run_evals.py sends as the agent's system prompt.
 
@@ -571,7 +699,6 @@ def main() -> int:
     for rel_path in (
         "plugin.json",
         ".cursor-plugin/plugin.json",
-        ".openai/plugin.json",
     ):
         path = ROOT / rel_path
         if not path.exists():
@@ -698,6 +825,9 @@ def main() -> int:
 
     # CI shards — every eval file lands in exactly one shard of the evals.yml matrix.
     check_ci_shards()
+
+    # OpenAI plugin directory listing in root plugin.json.
+    check_openai_listing()
 
     # Eval context budget.
     size = eval_context_size()

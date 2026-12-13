@@ -4,7 +4,7 @@ Maintainer-facing notes for releasing a new version of the Conductor Skills mark
 
 ## Distribution channels
 
-The plugin ships through three channels:
+The plugin ships through three channels, plus the ChatGPT/Codex plugin directory (see [OpenAI plugin directory](#openai-plugin-directory-chatgpt--codex)):
 
 1. **Claude Code marketplace** — `/plugin install conductor@conductor-skills` (this repo's `.claude-plugin/marketplace.json`).
 2. **install.sh / install.ps1** — `curl ... | bash` for any of the 12 supported AI agents (downloads from GitHub raw).
@@ -48,17 +48,16 @@ A user installs via:
    - **Minor (1.1.0 → 1.2.0)** — new task-type docs, new examples, new reference files, additive command coverage.
    - **Major (1.1.0 → 2.0.0)** — restructured file paths users may have linked to, removed commands, breaking schema changes.
 
-2. **Bump the version in ten places** (they must agree, and CI enforces it):
+2. **Bump the version in nine places** (they must agree, and CI enforces it):
    - `VERSION`
    - `.claude-plugin/plugin.json` → `version`
    - `.claude-plugin/marketplace.json` → `plugins[0].version`
    - `package.json` → `version`
    - `install.sh` → `VERSION="..."` constant near the top
    - `install.ps1` → `$SCRIPT_VERSION = "..."` constant near the top
-   - `plugin.json` (root, used by the OpenAI Apps SDK plugin manifest) → `version`
+   - `plugin.json` (root; also the OpenAI plugin directory manifest) → `version`
    - `.cursor-plugin/plugin.json` → `version`
    - `.cursor-plugin/marketplace.json` → `metadata.version` and `plugins[0].version`
-   - `.openai/plugin.json` → `version`
 
 3. **Run validation locally**:
    ```bash
@@ -116,12 +115,44 @@ A user installs via:
 
 - `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` parse as JSON.
 - Both have required fields (`name`, `version`, `description`, `plugins`).
-- `VERSION` agrees with `.claude-plugin/plugin.json:version`, every `.claude-plugin/marketplace.json:plugins[*].version`, `package.json:version`, the `VERSION`/`$SCRIPT_VERSION` constants in `install.sh` and `install.ps1`, root `plugin.json:version`, `.cursor-plugin/plugin.json:version`, `.cursor-plugin/marketplace.json:metadata.version` and `plugins[*].version`, and `.openai/plugin.json:version`.
+- `VERSION` agrees with `.claude-plugin/plugin.json:version`, every `.claude-plugin/marketplace.json:plugins[*].version`, `package.json:version`, the `VERSION`/`$SCRIPT_VERSION` constants in `install.sh` and `install.ps1`, root `plugin.json:version`, `.cursor-plugin/plugin.json:version`, and `.cursor-plugin/marketplace.json:metadata.version` and `plugins[*].version`.
+- Root `plugin.json` → `extensions.com.openai.interface` meets the OpenAI directory rules: display/short names ≤30 chars, real HTTPS website/support/privacy/terms links, ≤3 default prompts, and square icons ≥48 px that exist under `./assets/`.
 - Each marketplace plugin entry resolves to a directory containing `skills/<name>/SKILL.md`.
 - Each SKILL.md has YAML frontmatter with a `name:` matching the plugin entry.
 - Every file under `commands/` has YAML frontmatter with a `description:`.
 
 It also validates that every JSON file under `skills/*/examples/workflows/` parses. Those files are loaded by users via `conductor workflow create` — broken JSON would surface only at install time, so we catch it at CI time.
+
+## OpenAI plugin directory (ChatGPT + Codex)
+
+The root `plugin.json` is a portable Agent Plugins manifest. Its
+`extensions.com.openai` block holds the directory listing (`interface`) and
+`publication.release_notes`. This is a skills-only package — no MCP server, no
+hooks, no `.app.json`.
+
+The listing already exists: v1.6.6 is live in the OpenAI catalog (submitted from
+this repo), so releases are **updates** and must be uploaded from the same OpenAI
+organization that owns it. OpenAI plugins have no slash commands; the build turns
+each `commands/<name>.md` into `skills/source-command-<name>/SKILL.md`, matching
+the names OpenAI's migration gave the live listing.
+
+1. Update `publication.release_notes` in `plugin.json` for the release.
+2. Build the upload ZIP (runs the validator first):
+   ```bash
+   scripts/build-openai-plugin.sh   # -> dist/conductor-openai-<VERSION>.zip
+   ```
+3. Upload it at https://platform.openai.com/plugins (needs an org owner or the
+   Apps Management Write role, and a verified organization), fix any validation
+   findings, wait for the skill scan, then submit for review. Publish once approved.
+4. Every new version needs a new ZIP and a new review.
+
+Notes:
+- Public skills-only submissions are currently limited to selected publishers;
+  contact OpenAI if the dashboard blocks submission.
+- Adding an MCP server later to an already-listed skills-only plugin is not
+  supported — that will need a new plugin listing.
+- Docs: https://developers.openai.com/plugins/build/plugins,
+  https://developers.openai.com/plugins/deploy/submission
 
 ## Skill evals (separate workflow)
 
