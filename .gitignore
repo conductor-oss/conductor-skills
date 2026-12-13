@@ -18,3 +18,4 @@ htmlcov/
 # (single-agent project install defaults to the current directory)
 /AGENTS.md
 .conductor-skills/
+dist/
