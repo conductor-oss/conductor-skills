@@ -7,8 +7,7 @@ Checks:
   3. Plugin version matches VERSION across every file that duplicates it:
      .claude-plugin/plugin.json, .claude-plugin/marketplace.json,
      package.json, install.sh, install.ps1, root plugin.json,
-     .cursor-plugin/plugin.json, .cursor-plugin/marketplace.json,
-     .openai/plugin.json.
+     .cursor-plugin/plugin.json, .cursor-plugin/marketplace.json.
   4. Each plugin's `source` path resolves and contains a SKILL.md.
   5. Frontmatter `name` in SKILL.md matches the plugin entry name.
   6. Installer parity: the SKILL_FILES lists in install.sh and install.ps1 ship
@@ -571,7 +570,6 @@ def main() -> int:
     for rel_path in (
         "plugin.json",
         ".cursor-plugin/plugin.json",
-        ".openai/plugin.json",
     ):
         path = ROOT / rel_path
         if not path.exists():

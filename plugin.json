@@ -11,5 +11,38 @@
   "homepage": "https://conductor-oss.org/",
   "repository": "https://github.com/conductor-oss/conductor-skills",
   "license": "Apache-2.0",
-  "keywords": ["conductor", "workflow", "orchestration", "microservices"]
+  "keywords": ["conductor", "workflow", "orchestration", "microservices"],
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "Conductor",
+        "shortDescription": "Run Conductor workflows",
+        "longDescription": "Create, run, monitor, and manage Conductor workflows, workers, and agents from a chat. Made by the Conductor OSS team at Orkes. The plugin uses the conductor CLI on your computer and talks to the Conductor server you choose.",
+        "developerName": "Orkes Inc",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Create and run workflows",
+          "Monitor and retry executions",
+          "Scaffold workers",
+          "Build and deploy agents"
+        ],
+        "websiteURL": "https://conductor-oss.org/",
+        "supportURL": "https://github.com/conductor-oss/conductor-skills/issues",
+        "privacyPolicyURL": "https://orkes.io/privacy-policy",
+        "termsOfServiceURL": "https://orkes.io/terms-and-conditions",
+        "defaultPrompt": [
+          "Set up Conductor and start a local server.",
+          "Create a workflow that calls an HTTP API and run it.",
+          "Find my failed workflows and tell me why they failed."
+        ],
+        "brandColor": "#1976D2",
+        "composerIcon": "./assets/Conductor_favicon.svg",
+        "logo": "./assets/Conductor_favicon.svg"
+      },
+      "publication": {
+        "release_notes": "Adds Conductor agent support, scheduling, and workflow review. The listing moves to the Developer Tools category."
+      }
+    }
+  }
 }
