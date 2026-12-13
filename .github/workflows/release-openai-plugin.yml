@@ -1,0 +1,57 @@
+name: Release OpenAI Plugin
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Check tag matches VERSION
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: test "${GITHUB_REF_NAME}" = "v$(tr -d '[:space:]' < VERSION)"
+
+      - name: Validate plugin manifest
+        run: python3 scripts/validate_plugin.py
+
+      - name: Build OpenAI plugin ZIP
+        run: python3 scripts/build_openai_plugin.py
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: openai-plugin-zip
+          path: dist/*.zip
+          if-no-files-found: error
+
+      - name: Attach ZIP to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/*.zip --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/*.zip --title "$GITHUB_REF_NAME" --generate-notes
+          fi
+
+      - name: Write summary
+        run: |
+          {
+            echo "### OpenAI plugin ZIP is ready"
+            echo "1. Download the ZIP from this run or from the GitHub Release."
+            echo "2. Open https://platform.openai.com/plugins and upload the ZIP."
+            echo "3. Wait for the scans, select Submit for review, then Publish plugin after approval."
+          } >> "$GITHUB_STEP_SUMMARY"
