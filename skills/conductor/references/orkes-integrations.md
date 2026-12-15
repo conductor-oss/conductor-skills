@@ -8,7 +8,7 @@ On **OSS** Conductor an LLM provider is enabled by putting its key in the server
 | Model (integration resource) | An exact provider model id registered under the integration, e.g. `gpt-4o-mini` | `model: "gpt-4o-mini"` |
 | Access | Permission for an application / group / role on the integration | none — missing access surfaces as a 403 / access error at run time |
 
-The `conductor` CLI has **no integration commands** (and `conductor doctor` only checks *local* env vars — it says nothing about the cluster's integrations). Use the bundled script even when the CLI is installed: `export CONDUCTOR_API="<path-to-this-skill>/scripts/conductor_api.py"`. It authenticates from `CONDUCTOR_SERVER_URL` + `CONDUCTOR_AUTH_KEY` / `CONDUCTOR_AUTH_SECRET`, or from a saved CLI profile with `--profile <name>` (the script reads the profile itself and never prints it — you still never open the YAML). Every `*-env` flag takes an environment variable **name** (`OPENAI_API_KEY`), never `$OPENAI_API_KEY` or the value.
+A CLI whose `conductor integration create --help` mentions `--interactive` (SKILL.md Rule 3.5) lets the **user** create an integration (§2). Everything else here uses the bundled script (`conductor doctor` only checks *local* env vars): `export CONDUCTOR_API="<path-to-this-skill>/scripts/conductor_api.py"`. It authenticates from `CONDUCTOR_SERVER_URL` + `CONDUCTOR_AUTH_KEY` / `CONDUCTOR_AUTH_SECRET`, or from a saved CLI profile with `--profile <name>` (the script reads the profile itself and never prints it — you still never open the YAML). Every `*-env` flag takes an environment variable **name** (`OPENAI_API_KEY`), never `$OPENAI_API_KEY` or the value.
 
 ## 1. Check what exists — before writing any LLM task for Orkes
 
@@ -19,29 +19,45 @@ python3 "$CONDUCTOR_API" model-list --provider openai-prod          # models reg
 
 - Suitable integration **and** model exist → use their names; tell the user which names the workflow will use.
 - Integration exists but lacks the model → add it to that integration (§3: `model-save` or `model-sync`); don't create a parallel integration.
+- Nothing suitable → §2.
 - Listing returns **403** → this application may not manage integrations; ask the user for the integration name to use (or for an admin to create it / grant rights) instead of guessing or creating one.
 
-## 2. Create the integration (persistent change — confirm with the user first)
+## 2. Missing integration — the user creates it
 
-The key comes from an environment variable the user set securely (shell, CI secret store) — never chat, never a command-line value, never workflow JSON. `--config-env KEY=ENV_VAR` reads it; `--config KEY=VALUE` is for non-secret fields and refuses secret-looking keys.
+1. **Provider and model.** From the request, or ask once. Take the model id from
+   the provider's current models page (§3), not memory.
+2. **Hand over the exact command, filled in, in its own code block**, for the
+   user's own terminal (it asks for the key at a hidden prompt, so not `!`).
+   Never run it yourself and never ask for the key:
+
+   ```bash
+   conductor --profile acme integration create -i --type anthropic --model claude-sonnet-4-6
+   ```
+
+   It asks for a connection name and the key, checks it and adds the model;
+   it asks for each extra field a type needs (`--set field=value` presets
+   non-secret ones).
+3. **End your turn.** On **done**, re-run `integration-list` / `model-list` (§1)
+   and use the names it shows.
+4. **HTTP 403, or no terminal** (a cloud agent): the application has
+   `METADATA_API` (the server's configuration); don't retry. Give the UI steps
+   in words: **Integrations → New Integration → \<provider\>**, key, save; **Add
+   Model**; then share it with the profile's application (**Access Control →
+   Applications → \<app\> → Integration**). If the user can't either, ask an admin.
+
+The application that creates an integration gets access to it automatically.
+
+### Key already in the environment: `integration-save`
+
+Only when the user says the provider key is already exported (a CI secret store,
+an admin's shell); never ask them to export it for you. Confirm first. The key comes from an environment variable the user set securely (shell, CI secret store) — never chat, never a command-line value, never workflow JSON. `--config-env KEY=ENV_VAR` reads it; `--config KEY=VALUE` is for non-secret fields and refuses secret-looking keys.
 
 ```bash
 python3 "$CONDUCTOR_API" integration-save --name openai-prod --type openai \
   --config-env api_key=OPENAI_API_KEY --description "OpenAI for prod workflows"
 ```
 
-| `--type` | Configuration keys (secret ones via `--config-env`) |
-|---|---|
-| `openai` | `api_key`; optional `endpoint`, `organizationId` |
-| `anthropic` | `api_key`, `endpoint` (e.g. `https://api.anthropic.com`); optional `version`, `betaVersion`, `completionsPath` |
-| `azure_openai` | `api_key`, `endpoint` |
-| `vertex_ai` / `vertex_ai_gemini` | `projectName`, `environment` (region), `publisher`, `file` (service-account JSON) |
-| `aws_bedrock_anthropic` / `aws_bedrock_cohere` / `aws_bedrock_titan` | `connectionType`, `region`; `ACCESS_KEY` → `user`, `api_key`; `EXTERNAL_ROLE` → `roleArn`, `externalId` |
-| `mistral`, `cohere`, `grok`, `perplexity`, `huggingface` | `api_key` (+ `endpoint` where the provider needs one) |
-| `ollama` | `endpoint` |
-| Vector DBs (`--category VECTOR_DB`): `pineconedb`, `weaviatedb`, `pgvectordb`, `mongovectordb` | provider-specific; run `integration-defs --category VECTOR_DB` |
-
-Secret-looking fields (`*key*`, `*secret*`, `*token*`, `*password*`, `*credential*`, `file`) are only accepted via `--config-env`, e.g. Vertex `--config-env file=VERTEX_SA_JSON` where the variable holds the service-account JSON. For any type not listed, or to confirm field names on this cluster, run `python3 "$CONDUCTOR_API" integration-defs --category AI_MODEL`. The `type` cannot be changed after creation. `integration-save` refuses an existing `--name`: `--overwrite` replaces the **whole** configuration, so pass every secret field again with `--config-env` or it is cleared.
+Field names per type: `python3 "$CONDUCTOR_API" integration-defs --category AI_MODEL` (or `VECTOR_DB`). Secret-looking fields (`*key*`, `*secret*`, `*token*`, `*password*`, `*credential*`, `file`) are accepted only via `--config-env`. The `type` cannot be changed after creation; `--overwrite` replaces the **whole** configuration, so pass every secret field again.
 
 ## 3. Register the models — all of them, discovered live
 
@@ -140,6 +156,7 @@ OSS has no prompt registry: prompts are always literal text and `prompt-*` comma
 | *"Prompt … is not associated with integration … and model …"* | Literal text in `instructions` / `promptName` / image `prompt` without `allowRawPrompts`, or the template isn't associated with that `integration:model` | Use a template name and `prompt-save … --model <integration>:<model>`, or set `allowRawPrompts: true` (§6) |
 | Registration fails: *"taskReferenceName: x … is not defined"* for prompt text | `${x}` template placeholder written inline in the workflow | Move the text into a saved template, or use a real expression (§6) |
 | `integration-list` returns 403 | This application can't manage integrations | Ask for the integration name to use, or an admin to create it / grant rights (§1) |
+| `integration create -i`: HTTP 403 | The application has `METADATA_API` (the server's configuration) | Don't retry: the UI steps (§2 step 4) |
 | `integration-save`: "already exists" | Name taken | Use it (add models with `model-sync`), or `--overwrite` with all secrets re-supplied |
 | A `*-env` flag says the variable isn't set | Shell expanded `$VAR` into a value, or the variable isn't exported | Pass the bare name; ask the user to export it |
 

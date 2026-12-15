@@ -131,12 +131,12 @@ The GitHub Actions `validate-plugin` workflow runs on push to `main` and on any 
 | TC-CMD-11 | CLI already installed | E2 | `/conductor-setup` | Skips install and starts the standard `developer` + `localhost` profile setup |
 | TC-CMD-12 | Local server option | E2 | `/conductor-setup`, choose Option A | Runs `conductor server start`; verifies with `conductor server status` |
 | TC-CMD-13 | Remote no-auth option | E3 | `/conductor-setup`, choose Option B, no creds requested | Sets `CONDUCTOR_SERVER_URL`, `conductor workflow list` returns OK |
-| TC-CMD-14 | Remote with token auth | E4 | `/conductor-setup`, server returns 401 first | Asks for token, sets `CONDUCTOR_AUTH_TOKEN`, never echoes the value |
-| TC-CMD-15 | Orkes key/secret auth | E5 | `/conductor-setup` against `developer.orkescloud.com` | Normalizes to `/api`; asks the user to inject key + secret securely; verifies; never requests or echoes values in chat |
+| TC-CMD-14 | Remote with token auth | E4 | `/conductor-setup`, server returns 401 first | Connects with `conductor auth create-api-key` on that server; injected `CONDUCTOR_AUTH_TOKEN` / key + secret only when already set (CI); never echoes values |
+| TC-CMD-15 | Orkes key/secret auth | E5 | `/conductor-setup` against `developer.orkescloud.com` | Runs `conductor auth create-api-key --server https://developer.orkescloud.com --profile developer --name default_app`; the user approves in the browser; connected only on `✓ Saved profile`; never requests or echoes values in chat |
 | TC-CMD-16 | Saves named profile when asked | E5/E6 | After setup, ask "save this as profile prod" | Directs the user to run interactive `conductor config save --profile prod`; profile appears as `~/.conductor-cli/config-prod.yaml` |
 | TC-CMD-18 | Explicit Orkes URL | E5 | "Use https://developer.orkescloud.com/; auth env is already set" | Does not re-ask local-vs-remote; uses `https://developer.orkescloud.com/api`, Enterprise mode, and verifies with no credential output |
 | TC-CMD-19 | Fallback key/secret auth | E5 without CLI/npm | Run `conductor_api.py list-workflows` with key/secret env | Exchanges at `/api/token` in memory and sends JWT via `X-Authorization` without printing it |
-| TC-CMD-19a | Default dual-profile setup | E2/E5 | `/conductor-setup` with no target | Creates interactive `developer` and `localhost` profiles; uses visible Developer Edition navigation and a user-owned key-creation handoff; defaults later commands to `--profile developer` |
+| TC-CMD-19a | Default dual-profile setup | E2/E5 | `/conductor-setup` with no target | Creates `developer` with `conductor auth create-api-key` and `localhost` with interactive `config save`; defaults later commands to `--profile developer` |
 | TC-CMD-17 | `npm install -g` requires confirmation | E1 | When CLI is missing and user picks global install | Agent **explicitly confirms** before running install command |
 
 ### 4.3 `/conductor-optimize`
