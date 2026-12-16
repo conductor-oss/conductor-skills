@@ -11,5 +11,32 @@
   "homepage": "https://conductor-oss.org/",
   "repository": "https://github.com/conductor-oss/conductor-skills",
   "license": "Apache-2.0",
-  "keywords": ["conductor", "workflow", "orchestration", "microservices"]
+  "keywords": ["conductor", "workflow", "orchestration", "microservices", "agents", "durable-execution"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Conductor",
+        "shortDescription": "Orchestrate durable workflows",
+        "longDescription": "Build, run, and operate Conductor workflows and AI agents from your coding agent. Define workflows with any task type (HTTP, SWITCH, FORK_JOIN, DO_WHILE, WAIT, SUB_WORKFLOW, LLM, MCP), start executions, search and diagnose failures, pause, resume, retry, or terminate runs, signal human tasks, and schedule recurring jobs. Scaffold workers in Python, TypeScript, Java, or Go, build Conductor Agents or bring LangChain, LangGraph, OpenAI Agents, Google ADK, or Claude Agent SDK agents, and review workflows against a 40-rule optimization checklist. Works with open-source Conductor and Orkes Conductor through the conductor CLI.",
+        "developerName": "Orkes Inc",
+        "category": "Developer Tools",
+        "capabilities": ["Interactive", "Write"],
+        "websiteURL": "https://conductor-oss.org/",
+        "supportURL": "https://github.com/conductor-oss/conductor-skills/issues",
+        "privacyPolicyURL": "https://orkes.io/privacy-policy",
+        "termsOfServiceURL": "https://orkes.io/terms-and-conditions",
+        "defaultPrompt": [
+          "Set up Conductor and start a local server",
+          "Create a workflow that calls an API, retries on failure, and notifies me",
+          "Review my Conductor workflow and suggest optimizations"
+        ],
+        "brandColor": "#1976D2",
+        "composerIcon": "./assets/Conductor_favicon.svg",
+        "logo": "./assets/logo.png"
+      },
+      "publication": {
+        "release_notes": "Initial ChatGPT and Codex directory release: workflow authoring, execution management, worker and agent scaffolding, and workflow review for Conductor OSS and Orkes Conductor."
+      }
+    }
+  }
 }
