@@ -4,13 +4,14 @@ Maintainer-facing notes for releasing a new version of the Conductor Skills mark
 
 ## Distribution channels
 
-The plugin ships through three channels:
+The plugin ships through four channels:
 
 1. **Claude Code marketplace** — `/plugin install conductor@conductor-skills` (this repo's `.claude-plugin/marketplace.json`).
 2. **install.sh / install.ps1** — `curl ... | bash` for any of the 12 supported AI agents (downloads from GitHub raw).
 3. **npm** — `npm install -g @conductor-oss/conductor-skills` then `conductor-skills --agent <name>`. The npm package bundles all the same files and invokes the bundled `install.sh` / `install.ps1` with `CONDUCTOR_SKILLS_LOCAL_DIR=<package-root>` so the install scripts copy from the bundle instead of downloading.
+4. **OpenAI plugin directory** — ChatGPT desktop app and Codex. `scripts/build_openai_plugin.py` builds a ZIP from root `plugin.json`, `skills/`, `commands/`, the logo, and the licence. A person uploads the ZIP at https://platform.openai.com/plugins — the portal has no upload API.
 
-All three channels share the same `VERSION` — bump it in one place; CI fails if any of the ten files listed in the release checklist below drift.
+All four channels share the same `VERSION` — bump it in one place; CI fails if any of the nine files listed in the release checklist below drift.
 
 ## Repo layout
 
@@ -29,9 +30,12 @@ skills/conductor/
   references/          # lazy-loaded reference docs
   examples/            # narrative examples + raw JSON definitions
   scripts/             # bundled fallback REST script (incl. agent verbs)
+plugin.json            # OpenAI plugin manifest; listing fields under extensions.com.openai
 VERSION                # source-of-truth version string
-scripts/validate_plugin.py   # CI validator
+scripts/validate_plugin.py       # CI validator
+scripts/build_openai_plugin.py   # builds dist/conductor-openai-plugin-<VERSION>.zip
 .github/workflows/validate-plugin.yml
+.github/workflows/release-openai-plugin.yml   # tag vX.Y.Z -> GitHub Release with the ZIP
 ```
 
 A user installs via:
@@ -48,17 +52,16 @@ A user installs via:
    - **Minor (1.1.0 → 1.2.0)** — new task-type docs, new examples, new reference files, additive command coverage.
    - **Major (1.1.0 → 2.0.0)** — restructured file paths users may have linked to, removed commands, breaking schema changes.
 
-2. **Bump the version in ten places** (they must agree, and CI enforces it):
+2. **Bump the version in nine places** (they must agree, and CI enforces it):
    - `VERSION`
    - `.claude-plugin/plugin.json` → `version`
    - `.claude-plugin/marketplace.json` → `plugins[0].version`
    - `package.json` → `version`
    - `install.sh` → `VERSION="..."` constant near the top
    - `install.ps1` → `$SCRIPT_VERSION = "..."` constant near the top
-   - `plugin.json` (root, used by the OpenAI Apps SDK plugin manifest) → `version`
+   - `plugin.json` (root, the OpenAI plugin manifest) → `version`
    - `.cursor-plugin/plugin.json` → `version`
    - `.cursor-plugin/marketplace.json` → `metadata.version` and `plugins[0].version`
-   - `.openai/plugin.json` → `version`
 
 3. **Run validation locally**:
    ```bash
@@ -73,7 +76,7 @@ A user installs via:
 
 5. **Commit and push to `main`**. CI re-runs validation. The install scripts fetch from `main` (not from tags), so the release is live to `curl | bash` users the moment the push lands.
 
-6. **(Optional) Tag and create a GitHub Release** for the changelog / release notes UI. The install scripts do **not** depend on tags — they read everything from `main`:
+6. **Tag the release**. The tag must equal `v` + `VERSION`. The `Release OpenAI Plugin` workflow validates, builds the OpenAI plugin ZIP, and creates the GitHub Release with the ZIP attached. The install scripts do **not** depend on tags — they read everything from `main`:
    ```bash
    git tag -a vX.Y.Z -m "Release vX.Y.Z"
    git push origin vX.Y.Z
@@ -94,7 +97,15 @@ A user installs via:
    npm view @conductor-oss/conductor-skills version
    ```
 
-8. **Smoke-test the install** in a clean environment, hitting all three channels:
+8. **Submit to the OpenAI plugin directory**:
+   1. Download `conductor-openai-plugin-X.Y.Z.zip` from the GitHub Release.
+   2. Open https://platform.openai.com/plugins, select the existing plugin, and upload the ZIP.
+   3. Wait for the skill scans (up to 2 hours), then select **Submit for review**.
+   4. After approval, open the approved version and select **Publish plugin**.
+
+   To build the same ZIP locally: `python3 scripts/build_openai_plugin.py`.
+
+9. **Smoke-test the install** in a clean environment, hitting all three channels:
    ```bash
    # 1) Claude Code plugin path
    /plugin marketplace add conductor-oss/conductor-skills
@@ -116,10 +127,13 @@ A user installs via:
 
 - `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` parse as JSON.
 - Both have required fields (`name`, `version`, `description`, `plugins`).
-- `VERSION` agrees with `.claude-plugin/plugin.json:version`, every `.claude-plugin/marketplace.json:plugins[*].version`, `package.json:version`, the `VERSION`/`$SCRIPT_VERSION` constants in `install.sh` and `install.ps1`, root `plugin.json:version`, `.cursor-plugin/plugin.json:version`, `.cursor-plugin/marketplace.json:metadata.version` and `plugins[*].version`, and `.openai/plugin.json:version`.
+- `VERSION` agrees with `.claude-plugin/plugin.json:version`, every `.claude-plugin/marketplace.json:plugins[*].version`, `package.json:version`, the `VERSION`/`$SCRIPT_VERSION` constants in `install.sh` and `install.ps1`, root `plugin.json:version`, `.cursor-plugin/plugin.json:version`, and `.cursor-plugin/marketplace.json:metadata.version` and `plugins[*].version`.
 - Each marketplace plugin entry resolves to a directory containing `skills/<name>/SKILL.md`.
 - Each SKILL.md has YAML frontmatter with a `name:` matching the plugin entry.
 - Every file under `commands/` has YAML frontmatter with a `description:`.
+- Root `plugin.json` and every skill meet the OpenAI plugin directory limits (name pattern, listing text lengths, https URLs with no placeholder host, square icons, skill description length, no hooks or apps).
+
+The same workflow builds the OpenAI plugin ZIP on every pull request, and `scripts/build_openai_plugin.py` checks the ZIP against the upload limits (size, entry count, path rules, `plugin.json` at the root).
 
 It also validates that every JSON file under `skills/*/examples/workflows/` parses. Those files are loaded by users via `conductor workflow create` — broken JSON would surface only at install time, so we catch it at CI time.
 

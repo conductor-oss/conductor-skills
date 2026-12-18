@@ -7,8 +7,7 @@ Checks:
   3. Plugin version matches VERSION across every file that duplicates it:
      .claude-plugin/plugin.json, .claude-plugin/marketplace.json,
      package.json, install.sh, install.ps1, root plugin.json,
-     .cursor-plugin/plugin.json, .cursor-plugin/marketplace.json,
-     .openai/plugin.json.
+     .cursor-plugin/plugin.json, .cursor-plugin/marketplace.json.
   4. Each plugin's `source` path resolves and contains a SKILL.md.
   5. Frontmatter `name` in SKILL.md matches the plugin entry name.
   6. Installer parity: the SKILL_FILES lists in install.sh and install.ps1 ship
@@ -20,6 +19,7 @@ Checks:
   9. Eval context-size budget — the bytes run_evals.py puts in the system prompt.
   10. Amp's public installer contract: help, detection, shared paths, and
       shared install/uninstall handling on Unix and PowerShell.
+  11. OpenAI plugin directory limits for root plugin.json and every skill.
 
 Exits non-zero on any failure. No third-party dependencies.
 """
@@ -30,6 +30,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 PLUGIN_FILE = ROOT / ".claude-plugin" / "plugin.json"
@@ -61,6 +62,20 @@ REQUIRED_EVAL_KEYS = ("name", "skills", "query", "expected_behavior", "success_c
 RULE_ID = re.compile(r"\b([A-F]\d{1,2})\b")
 EMPHASIS = re.compile(r"`([^`]*)`|\*\*([^*]*)\*\*")
 
+OPENAI_NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+OPENAI_BRAND_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
+OPENAI_SVG_VIEWBOX = re.compile(r"viewBox\s*=\s*[\"']([^\"']+)[\"']")
+OPENAI_REQUIRED_TEXT = {
+    "displayName": 30,
+    "shortDescription": 30,
+    "longDescription": 4000,
+    "developerName": 80,
+}
+OPENAI_URL_KEYS = ("websiteURL", "supportURL", "privacyPolicyURL", "termsOfServiceURL")
+OPENAI_ICON_KEYS = ("composerIcon", "composerIconDark", "logo", "logoDark")
+OPENAI_COLOR_KEYS = ("brandColor", "brandColorDark")
+OPENAI_NAME_SUFFIXES = ("mcp server", "mcp", "plugin")
+
 errors: list[str] = []
 warnings: list[str] = []
 
@@ -89,8 +104,7 @@ def require(obj: dict, key: str, where: str) -> None:
         fail(f"{where} missing required field: {key!r}")
 
 
-def read_skill_name(skill_md: Path) -> str | None:
-    """Extract `name:` from YAML frontmatter."""
+def read_frontmatter_field(skill_md: Path, field: str) -> str | None:
     if not skill_md.exists():
         return None
     text = skill_md.read_text()
@@ -101,9 +115,18 @@ def read_skill_name(skill_md: Path) -> str | None:
         return None
     for line in text[3:end].splitlines():
         line = line.strip()
-        if line.startswith("name:"):
+        if line.startswith(f"{field}:"):
             return line.split(":", 1)[1].strip().strip('"').strip("'")
     return None
+
+
+def read_skill_name(skill_md: Path) -> str | None:
+    """Extract `name:` from YAML frontmatter."""
+    return read_frontmatter_field(skill_md, "name")
+
+
+def read_skill_description(skill_md: Path) -> str | None:
+    return read_frontmatter_field(skill_md, "description")
 
 
 # ---------------------------------------------------------------------------
@@ -528,6 +551,146 @@ def eval_context_size() -> int:
         return sum(len(f.read_text()) for f in files if f.exists())
 
 
+def openai_url_error(key: str, value) -> str | None:
+    if not isinstance(value, str) or len(value) > 1024:
+        return f"plugin.json interface.{key} must be a URL of 1024 characters or fewer"
+    parsed = urlparse(value)
+    if parsed.scheme != "https" or not parsed.hostname:
+        return f"plugin.json interface.{key} must be an https URL"
+    if parsed.hostname == "example.com" or parsed.hostname.endswith(".example.com"):
+        return f"plugin.json interface.{key} is a placeholder URL"
+    return None
+
+
+def openai_icon_error(root: Path, key: str, value) -> str | None:
+    if not isinstance(value, str) or not value.startswith("./"):
+        return f"plugin.json interface.{key} must be a path that starts with './'"
+    icon = root / value
+    if not icon.is_file():
+        return f"plugin.json interface.{key} points to a missing file: {value}"
+    if icon.suffix.lower() != ".svg":
+        return None
+    match = OPENAI_SVG_VIEWBOX.search(icon.read_text())
+    try:
+        box = [float(part) for part in re.split(r"[\s,]+", match.group(1).strip())] if match else []
+    except ValueError:
+        box = []
+    if len(box) != 4 or box[2] != box[3] or box[2] < 48:
+        return f"plugin.json interface.{key} must be an SVG with a square viewBox of 48 or more: {value}"
+    return None
+
+
+def openai_interface_errors(root: Path, interface: dict) -> list[str]:
+    found: list[str] = []
+    for key, limit in OPENAI_REQUIRED_TEXT.items():
+        value = interface.get(key)
+        if not isinstance(value, str) or not value:
+            found.append(f"plugin.json interface.{key} is required")
+        elif len(value) > limit:
+            found.append(f"plugin.json interface.{key} is {len(value)} characters, limit {limit}")
+    if not interface.get("category"):
+        found.append("plugin.json interface.category is required")
+
+    display_name = str(interface.get("displayName", "")).lower()
+    if any(display_name.endswith(suffix) for suffix in OPENAI_NAME_SUFFIXES):
+        found.append("plugin.json interface.displayName must not end with 'Plugin', 'MCP' or 'MCP Server'")
+
+    for key, max_items, max_chars in (("capabilities", 20, 120), ("defaultPrompt", 3, 128)):
+        items = interface.get(key, [])
+        if not isinstance(items, list) or len(items) > max_items:
+            found.append(f"plugin.json interface.{key} must be a list of {max_items} items or fewer")
+        elif any(not isinstance(item, str) or len(item) > max_chars for item in items):
+            found.append(f"plugin.json interface.{key} items must be {max_chars} characters or fewer")
+
+    for key in OPENAI_URL_KEYS:
+        if key in interface:
+            error = openai_url_error(key, interface[key])
+            if error:
+                found.append(error)
+
+    for key in OPENAI_COLOR_KEYS:
+        if key in interface:
+            value = interface[key]
+            if not isinstance(value, str) or not OPENAI_BRAND_COLOR.match(value):
+                found.append(f"plugin.json interface.{key} must be '#RRGGBB'")
+            elif value.lower() == "#10a37f":
+                found.append(f"plugin.json interface.{key} is the OpenAI sample colour")
+
+    for key in OPENAI_ICON_KEYS:
+        if key in interface:
+            error = openai_icon_error(root, key, interface[key])
+            if error:
+                found.append(error)
+    return found
+
+
+def openai_skill_errors(root: Path, plugin_name: str) -> list[str]:
+    found: list[str] = []
+    skills_dir = root / "skills"
+    skill_dirs = sorted(p for p in skills_dir.iterdir() if p.is_dir()) if skills_dir.is_dir() else []
+    if not skill_dirs:
+        found.append("skills/ must contain at least one skill directory")
+    for skill_dir in skill_dirs:
+        skill_md = skill_dir / "SKILL.md"
+        rel = skill_md.relative_to(root).as_posix()
+        if skill_dir.name.startswith("."):
+            found.append(f"skill directory must not start with '.': {skill_dir.name}")
+            continue
+        skill_name = read_skill_name(skill_md)
+        if not skill_name:
+            found.append(f"{rel} must exist and start with frontmatter that has 'name'")
+            continue
+        description = read_skill_description(skill_md)
+        if not description:
+            found.append(f"{rel} frontmatter has no description")
+        elif len(description) > 1024:
+            found.append(f"{rel} description is {len(description)} characters, limit 1024")
+        identity = f"{plugin_name}:{skill_name}"
+        if len(identity) > 64:
+            found.append(f"skill identity {identity} is {len(identity)} characters, limit 64")
+    return found
+
+
+def openai_plugin_errors(root: Path) -> list[str]:
+    manifest_path = root / "plugin.json"
+    try:
+        manifest = json.loads(manifest_path.read_text())
+    except (OSError, json.JSONDecodeError) as e:
+        return [f"plugin.json cannot be read: {e}"]
+
+    found: list[str] = []
+    name = manifest.get("name")
+    if not isinstance(name, str) or len(name) > 64 or not OPENAI_NAME.match(name):
+        found.append("plugin.json name must be 64 characters or fewer: lowercase letters, digits, single hyphens")
+    keywords = manifest.get("keywords", [])
+    if not isinstance(keywords, list) or len(keywords) > 25:
+        found.append("plugin.json keywords must be a list of 25 items or fewer")
+    if "apps" in manifest or (root / ".app.json").exists():
+        found.append("apps and .app.json are not allowed in a public plugin")
+    if "hooks" in manifest or (root / "hooks").exists():
+        found.append("lifecycle hooks are not allowed in a public plugin")
+
+    extension = (manifest.get("extensions") or {}).get("com.openai")
+    if not isinstance(extension, dict):
+        found.append("plugin.json has no extensions.com.openai object")
+    else:
+        if extension.get("requires_local_executor") is not True:
+            found.append("plugin.json extensions.com.openai.requires_local_executor must be true")
+        interface = extension.get("interface")
+        if not isinstance(interface, dict):
+            found.append("plugin.json has no extensions.com.openai.interface object")
+        else:
+            found.extend(openai_interface_errors(root, interface))
+
+    found.extend(openai_skill_errors(root, str(name)))
+    return found
+
+
+def check_openai_plugin() -> None:
+    for message in openai_plugin_errors(ROOT):
+        fail(message)
+
+
 def main() -> int:
     plugin = load_json(PLUGIN_FILE)
     marketplace = load_json(MARKETPLACE_FILE)
@@ -571,7 +734,6 @@ def main() -> int:
     for rel_path in (
         "plugin.json",
         ".cursor-plugin/plugin.json",
-        ".openai/plugin.json",
     ):
         path = ROOT / rel_path
         if not path.exists():
@@ -692,6 +854,7 @@ def main() -> int:
 
     # Amp must remain a complete native Agent Skills installer target.
     check_amp_installer_contract()
+    check_openai_plugin()
 
     # Eval schema — every evaluations/*.json has the keys run_evals.py relies on.
     check_eval_schema()

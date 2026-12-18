@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - '.claude-plugin/**'
+      - 'plugin.json'
+      - 'assets/**'
       - 'skills/**'
       - 'commands/**'
       - 'bin/**'
@@ -15,8 +17,11 @@ on:
       - 'install.sh'
       - 'install.ps1'
       - 'scripts/validate_plugin.py'
+      - 'scripts/build_openai_plugin.py'
+      - 'scripts/test_*.py'
       - 'scripts/verify-package.sh'
       - '.github/workflows/validate-plugin.yml'
+      - '.github/workflows/release-openai-plugin.yml'
   push:
     branches: [main]
 
@@ -33,6 +38,9 @@ jobs:
 
       - name: Validate plugin manifest
         run: python3 scripts/validate_plugin.py
+
+      - name: Build OpenAI plugin ZIP
+        run: python3 scripts/build_openai_plugin.py
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -54,6 +62,7 @@ jobs:
 
       - name: Run offline agent example tests
         run: |
+          pytest -q scripts/test_validate_openai_plugin.py scripts/test_build_openai_plugin.py
           pytest -q skills/conductor/scripts/test_conductor_api.py
           PYTHONPATH=skills/conductor/examples/agents/python pytest -q -m "not live" skills/conductor/examples/agents/python
           PYTHONPATH=skills/conductor/examples/agent-society pytest -q -m "not live" skills/conductor/examples/agent-society
