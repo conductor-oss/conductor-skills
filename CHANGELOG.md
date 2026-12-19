@@ -4,6 +4,16 @@ All notable changes to the Conductor Skills plugin are documented here. Versions
 correspond to the shared `VERSION` file (see [PUBLISHING.md](PUBLISHING.md) for
 what that means across the four distribution channels).
 
+## 1.9.1
+
+### Fixed
+
+- The OpenAI plugin ZIP ships each `commands/<name>.md` as the skill
+  `skills/source-command-<name>/SKILL.md`. v1.9.0 shipped raw `commands/`,
+  which OpenAI no longer converts, so the `source-command-conductor`,
+  `source-command-conductor-optimize` and `source-command-conductor-scaffold-worker`
+  skills from v1.6.6 were missing. Setup and scaffold agent now ship the same way.
+
 ## 1.9.0
 
 ### Added

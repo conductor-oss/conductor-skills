@@ -9,7 +9,7 @@ The plugin ships through four channels:
 1. **Claude Code marketplace** — `/plugin install conductor@conductor-skills` (this repo's `.claude-plugin/marketplace.json`).
 2. **install.sh / install.ps1** — `curl ... | bash` for any of the 12 supported AI agents (downloads from GitHub raw).
 3. **npm** — `npm install -g @conductor-oss/conductor-skills` then `conductor-skills --agent <name>`. The npm package bundles all the same files and invokes the bundled `install.sh` / `install.ps1` with `CONDUCTOR_SKILLS_LOCAL_DIR=<package-root>` so the install scripts copy from the bundle instead of downloading.
-4. **OpenAI plugin directory** — ChatGPT desktop app and Codex. `scripts/build_openai_plugin.py` builds a ZIP from root `plugin.json`, `skills/`, `commands/`, the logo, and the licence. A person uploads the ZIP at https://platform.openai.com/plugins — the portal has no upload API.
+4. **OpenAI plugin directory** — ChatGPT desktop app and Codex. `scripts/build_openai_plugin.py` builds a ZIP from root `plugin.json`, `skills/`, `commands/`, the logo, and the licence. Each command ships as a `source-command-<name>` skill, the names users already have from the live listing. Don't rename them. A person uploads the ZIP at https://platform.openai.com/plugins — the portal has no upload API.
 
 All four channels share the same `VERSION` — bump it in one place; CI fails if any of the nine files listed in the release checklist below drift.
 
