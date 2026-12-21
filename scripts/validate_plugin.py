@@ -407,7 +407,12 @@ def check_amp_installer_contract() -> None:
         "Unix public agent identifier",
     )
     require_text("install.ps1", "roo, amp", "PowerShell help entry")
-    require_text("install.ps1", '"roo","amp")', "PowerShell public agent identifier")
+    # Check the $VALID_AGENTS line itself: $GLOBAL_AGENTS also contains "amp".
+    if not any(
+        line.startswith("$VALID_AGENTS") and '"amp"' in line
+        for line in contents.get("install.ps1", "").splitlines()
+    ):
+        fail("install.ps1: Amp PowerShell public agent identifier is missing from $VALID_AGENTS")
     require_text("bin/conductor-skills.js", "copilot, amazonq, opencode, roo, amp", "npm help entry")
 
     # Detection must work whether Amp is installed as a command or represented
@@ -435,12 +440,14 @@ def check_amp_installer_contract() -> None:
     # The shared install-once/refcount behavior needs Amp in both the install
     # and uninstall groups. The same groups include Cline because it uses a
     # skill directory too, while its target path remains agent-specific.
-    sh_refcount_group = "codex|gemini|cursor|opencode|cline|copilot|amp)"
+    # No closing delimiter, so other skill-directory agents (e.g. Bob) may
+    # follow Amp in these groups.
+    sh_refcount_group = "codex|gemini|cursor|opencode|cline|copilot|amp"
     if contents.get("install.sh", "").count(sh_refcount_group) < 2:
         fail("install.sh: Amp must be in both shared install and uninstall groups")
     # The literal starts with '$AgentName -in @', rather than '$(', so retain
     # an explicit count of the agent list to keep this check formatting-agnostic.
-    ps_agent_list = '@("codex","gemini","cursor","opencode","cline","copilot","amp")'
+    ps_agent_list = '@("codex","gemini","cursor","opencode","cline","copilot","amp"'
     if contents.get("install.ps1", "").count(ps_agent_list) < 2:
         fail("install.ps1: Amp must be in both shared install and uninstall groups")
 

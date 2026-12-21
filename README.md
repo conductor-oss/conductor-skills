@@ -538,6 +538,7 @@ Raw JSON workflow definitions live in [skills/conductor/examples/workflows/](ski
 | [Aider](https://aider.chat) | `aider` | `~/.conductor-skills/` + `~/.aider.conf.yml` | `.conductor-skills/` + `.aider.conf.yml` |
 | [Roo Code](https://github.com/RooCodeInc/Roo-Code) | `roo` | `~/.roo/rules/conductor.md` | `.roo/rules/conductor.md` |
 | [Amazon Q](https://aws.amazon.com/q/developer/) | `amazonq` | — | `.amazonq/rules/conductor.md` |
+| [IBM Bob](https://bob.ibm.com/) | `bob` | `~/.bob/skills/conductor/` | `.bob/skills/conductor/` |
 
 - **Shared install.** Codex, Gemini, Cursor, GitHub Copilot, Amp, and OpenCode share one `.agents/skills/` directory. Installing any one of them writes it, and installing another points at the same copy. Uninstalling removes the shared directory only once every coding agent that uses it has been uninstalled.
 - **Claude Code.** Restart your session after installing so it picks up the plugin.
