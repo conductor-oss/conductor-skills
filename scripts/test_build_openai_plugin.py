@@ -19,18 +19,36 @@ FILES = {
     "skills/conductor/examples/x/tests/test_x.py": "def test_x(): pass\n",
     "skills/conductor/examples/x/__pycache__/x.pyc": "bytes",
     "commands/conductor.md": "---\ndescription: menu\n---\n",
+    "commands/conductor-optimize.md": (
+        "---\nname: conductor-optimize\ndescription: Review a workflow\n---\n\n"
+        "Use [the checklist](../skills/conductor/references/optimization.md).\n"
+        "name: stays in the body\n"
+    ),
     ".claude-plugin/plugin.json": "{}",
 }
 
-SHIPPED = [
+SOURCES = [
     "LICENSE.txt",
     "assets/icon.svg",
+    "commands/conductor-optimize.md",
     "commands/conductor.md",
     "plugin.json",
     "skills/conductor/SKILL.md",
     "skills/conductor/examples/x/tests/test_x.py",
     "skills/conductor/scripts/conductor_api.py",
     "skills/conductor/scripts/test_conductor_api.py",
+]
+
+SHIPPED = [
+    "LICENSE.txt",
+    "assets/icon.svg",
+    "plugin.json",
+    "skills/conductor/SKILL.md",
+    "skills/conductor/examples/x/tests/test_x.py",
+    "skills/conductor/scripts/conductor_api.py",
+    "skills/conductor/scripts/test_conductor_api.py",
+    "skills/source-command-conductor-optimize/SKILL.md",
+    "skills/source-command-conductor/SKILL.md",
 ]
 
 
@@ -73,7 +91,37 @@ def test_ships_skill_logo_licence(repo, tmp_path):
 
 
 def test_plugin_files_are_sorted(repo):
-    assert plugin_files(repo) == SHIPPED
+    assert plugin_files(repo) == SOURCES
+
+
+def read(zip_path: Path, name: str) -> str:
+    with zipfile.ZipFile(zip_path) as archive:
+        return archive.read(name).decode()
+
+
+def test_commands_ship_as_source_command_skills(repo, tmp_path):
+    shipped = names(build_zip(repo, tmp_path / "out"))
+    assert not any(name.startswith("commands/") for name in shipped)
+    assert "skills/source-command-conductor/SKILL.md" in shipped
+
+
+def test_command_skill_gets_name_and_fixed_links(repo, tmp_path):
+    text = read(build_zip(repo, tmp_path / "out"), "skills/source-command-conductor-optimize/SKILL.md")
+    assert text.startswith("---\nname: source-command-conductor-optimize\ndescription: Review a workflow\n---\n")
+    assert "name: conductor-optimize" not in text
+    assert "name: stays in the body" in text
+    assert "](../conductor/references/optimization.md)" in text
+
+
+def test_command_without_name_gets_one(repo, tmp_path):
+    text = read(build_zip(repo, tmp_path / "out"), "skills/source-command-conductor/SKILL.md")
+    assert text.startswith("---\nname: source-command-conductor\ndescription: menu\n---\n")
+
+
+def test_command_without_frontmatter_stops_the_build(repo, tmp_path):
+    (repo / "commands" / "conductor.md").write_text("no frontmatter\n")
+    with pytest.raises(ValueError):
+        build_zip(repo, tmp_path / "out")
 
 
 def test_bytecode_is_left_out(repo, tmp_path):
@@ -153,4 +201,4 @@ def test_main_writes_into_out(repo, tmp_path, monkeypatch, capsys):
     out = tmp_path / "dist"
     assert main(["--out", str(out)]) == 0
     assert (out / "conductor-openai-plugin-1.2.3.zip").is_file()
-    assert "8 entries" in capsys.readouterr().out
+    assert "9 entries" in capsys.readouterr().out
