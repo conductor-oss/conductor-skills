@@ -538,6 +538,7 @@ Raw JSON workflow definitions live in [skills/conductor/examples/workflows/](ski
 | [Aider](https://aider.chat) | `aider` | `~/.conductor-skills/` + `~/.aider.conf.yml` | `.conductor-skills/` + `.aider.conf.yml` |
 | [Roo Code](https://github.com/RooCodeInc/Roo-Code) | `roo` | `~/.roo/rules/conductor.md` | `.roo/rules/conductor.md` |
 | [Amazon Q](https://aws.amazon.com/q/developer/) | `amazonq` | — | `.amazonq/rules/conductor.md` |
+| [IBM Bob](https://bob.ibm.com/) | `bob` | `~/.bob/skills/conductor/` | `.bob/skills/conductor/` |
 
 - **Shared install.** Codex, Gemini, Cursor, GitHub Copilot, Amp, and OpenCode share one `.agents/skills/` directory. Installing any one of them writes it, and installing another points at the same copy. Uninstalling removes the shared directory only once every coding agent that uses it has been uninstalled.
 - **Claude Code.** Restart your session after installing so it picks up the plugin.
@@ -593,22 +594,6 @@ powershell -c "irm https://conductor-oss.github.io/conductor-skills/install.ps1 
 ```
 
 Replace `--all` or `-All` with any flag from the table, for example `--agent amazonq` or `-Agent amazonq`.
-
-| Agent | Flag | Global install | Project install |
-|-------|------|---------------|-----------------|
-| [Claude Code](https://docs.anthropic.com/en/docs/claude-code) | `claude` | `~/.claude/skills/conductor/` + plugin (via `/plugin marketplace add` + `/plugin install`) — also adds `/conductor*` slash commands | — |
-| [Codex CLI](https://github.com/openai/codex) | `codex` | `~/.agents/skills/conductor/` | `.agents/skills/conductor/` |
-| [Gemini CLI](https://github.com/google-gemini/gemini-cli) | `gemini` | `~/.agents/skills/conductor/` | `.agents/skills/conductor/` |
-| [Cursor](https://cursor.com) | `cursor` | `~/.agents/skills/conductor/` | `.agents/skills/conductor/` |
-| [Windsurf](https://codeium.com/windsurf) | `windsurf` | `~/.codeium/windsurf/memories/global_rules.md` | `.windsurf/skills/conductor/` |
-| [Cline](https://github.com/cline/cline) | `cline` | `~/.cline/skills/conductor/` | `.cline/skills/conductor/` |
-| [GitHub Copilot](https://github.com/features/copilot) | `copilot` | `~/.agents/skills/conductor/` | `.agents/skills/conductor/` |
-| [Aider](https://aider.chat) | `aider` | `~/.conductor-skills/` + `~/.aider.conf.yml` | `.conductor-skills/` + `.aider.conf.yml` |
-| [Amazon Q](https://aws.amazon.com/q/developer/) | `amazonq` | — | `.amazonq/rules/conductor.md` |
-| [Roo Code](https://github.com/RooVetGit/Roo-Code) | `roo` | `~/.roo/rules/conductor.md` | `.roo/rules/conductor.md` |
-| [Amp](https://ampcode.com) | `amp` | `~/.agents/skills/conductor/` | `.agents/skills/conductor/` |
-| [OpenCode](https://opencode.ai) | `opencode` | `~/.agents/skills/conductor/` | `.agents/skills/conductor/` |
-| [IBM Bob](https://bob.ibm.com/) | `bob` | `~/.bob/skills/conductor/` | `.bob/skills/conductor/` |
 
 ### Upgrade
 
