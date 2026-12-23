@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -76,3 +77,40 @@ def test_partial_key_pair_fails(monkeypatch) -> None:
 
     with pytest.raises(SystemExit):
         conductor_api.get_config()
+
+
+def run_and_capture_query(monkeypatch, *argv: str) -> dict[str, list[str]]:
+    """Run the script with argv and return the query parameters it would send."""
+    urls = []
+    monkeypatch.setenv("CONDUCTOR_SERVER_URL", "https://example.com/api")
+    monkeypatch.setenv("CONDUCTOR_AUTH_TOKEN", "test-token")
+    monkeypatch.setattr(conductor_api, "request_json", lambda url, *_args, **_kwargs: urls.append(url))
+    monkeypatch.setattr("sys.argv", ["conductor_api.py", *argv])
+    conductor_api.main()
+    assert len(urls) == 1
+    return parse_qs(urlsplit(urls[0]).query)
+
+
+@pytest.mark.parametrize(
+    ("flags", "expected"),
+    [([], "false"), (["--include-tasks"], "true")],
+)
+def test_get_execution_sends_include_tasks(monkeypatch, flags: list[str], expected: str) -> None:
+    params = run_and_capture_query(monkeypatch, "get-execution", "--id", "wf-1", *flags)
+    assert params["includeTasks"] == [expected]
+
+
+@pytest.mark.parametrize(
+    ("flags", "expected"),
+    [
+        (["--status", "FAILED"], "status=FAILED"),
+        (["--query", "workflowType=orders"], "workflowType=orders"),
+        (
+            ["--status", "FAILED", "--query", "workflowType=orders"],
+            "status=FAILED AND workflowType=orders",
+        ),
+    ],
+)
+def test_search_workflows_combines_status_and_query(monkeypatch, flags: list[str], expected: str) -> None:
+    params = run_and_capture_query(monkeypatch, "search-workflows", *flags)
+    assert params["query"] == [expected]
