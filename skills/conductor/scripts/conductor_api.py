@@ -270,9 +270,8 @@ def handle_start_workflow(args):
 
 def handle_get_execution(args):
     base, token = get_config()
-    params = {}
-    if args.include_tasks:
-        params["includeTasks"] = "true"
+    # The server includes tasks unless told not to.
+    params = {"includeTasks": "true" if args.include_tasks else "false"}
     url = build_url(base, f"/workflow/{urllib.parse.quote(args.id)}", params)
     result = request_json(url, token)
     output(result)
@@ -281,10 +280,13 @@ def handle_get_execution(args):
 def handle_search_workflows(args):
     base, token = get_config()
     params = {"size": str(args.size or 10)}
+    conditions = []
     if args.status:
-        params["query"] = f"status={args.status}"
+        conditions.append(f"status={args.status}")
     if args.query:
-        params["query"] = args.query
+        conditions.append(args.query)
+    if conditions:
+        params["query"] = " AND ".join(conditions)
     if args.sort:
         params["sort"] = args.sort
     url = build_url(base, "/workflow/search", params)
