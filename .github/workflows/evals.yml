@@ -44,6 +44,9 @@ on:
       - 'scripts/render_evals_html.py'
       - '.github/workflows/evals.yml'
 
+permissions:
+  contents: read
+
 jobs:
   evals:
     # PR runs are opt-in via the `run-evals` label. Other triggers always run.
@@ -71,19 +74,24 @@ jobs:
             index: 5
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.11'
 
       - name: Resolve model + judge
         id: cfg
+        env:
+          INPUT_MODEL: ${{ inputs.model }}
+          INPUT_JUDGE: ${{ inputs.judge }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "model=${{ inputs.model }}"   >> "$GITHUB_OUTPUT"
-            echo "judge=${{ inputs.judge }}"   >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "model=$INPUT_MODEL"   >> "$GITHUB_OUTPUT"
+            echo "judge=$INPUT_JUDGE"   >> "$GITHUB_OUTPUT"
           else
             echo "model=claude-sonnet-4-6"               >> "$GITHUB_OUTPUT"
             echo "judge=claude-sonnet-5"        >> "$GITHUB_OUTPUT"
@@ -97,18 +105,22 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY:    ${{ secrets.OPENAI_API_KEY }}
           GEMINI_API_KEY:    ${{ secrets.GEMINI_API_KEY }}
+          MODEL: ${{ steps.cfg.outputs.model }}
+          JUDGE: ${{ steps.cfg.outputs.judge }}
+          SHARD: ${{ matrix.shard }}
+          SHARD_INDEX: ${{ matrix.index }}
         run: |
           mkdir -p eval-output
-          files=$(for p in ${{ matrix.shard }}; do ls evaluations/${p}*.json; done)
+          files=$(for p in $SHARD; do ls evaluations/${p}*.json; done)
           python3 scripts/run_evals.py $files \
-            --model "${{ steps.cfg.outputs.model }}" \
-            --judge-model "${{ steps.cfg.outputs.judge }}" \
+            --model "$MODEL" \
+            --judge-model "$JUDGE" \
             --json \
-            --output eval-output/report-${{ matrix.index }}.json
+            --output "eval-output/report-${SHARD_INDEX}.json"
 
       - name: Upload shard report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: eval-shard-${{ matrix.index }}
           path: eval-output/
@@ -121,28 +133,36 @@ jobs:
     if: always() && needs.evals.result != 'skipped'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write  # post the summary comment
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.11'
 
       - name: Resolve model + judge
         id: cfg
+        env:
+          INPUT_MODEL: ${{ inputs.model }}
+          INPUT_JUDGE: ${{ inputs.judge }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "model=${{ inputs.model }}"   >> "$GITHUB_OUTPUT"
-            echo "judge=${{ inputs.judge }}"   >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "model=$INPUT_MODEL"   >> "$GITHUB_OUTPUT"
+            echo "judge=$INPUT_JUDGE"   >> "$GITHUB_OUTPUT"
           else
             echo "model=claude-sonnet-4-6"               >> "$GITHUB_OUTPUT"
             echo "judge=claude-sonnet-5"        >> "$GITHUB_OUTPUT"
           fi
 
       - name: Download shard reports
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: eval-shard-*
           path: shards
@@ -186,17 +206,19 @@ jobs:
 
       - name: Render HTML report
         if: always()
+        env:
+          MODEL: ${{ steps.cfg.outputs.model }}
         run: |
           if [ -f eval-output/report.json ]; then
             python3 scripts/render_evals_html.py \
               eval-output/report.json \
               -o eval-output/report.html \
-              --title "Conductor Skill Evals — ${{ steps.cfg.outputs.model }}"
+              --title "Conductor Skill Evals — $MODEL"
           fi
 
       - name: Upload report artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: eval-report-${{ steps.cfg.outputs.model }}
           path: eval-output/
@@ -204,7 +226,7 @@ jobs:
 
       - name: Comment on PR with summary
         if: github.event_name == 'pull_request' && always()
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
         with:
           script: |
             const fs = require('fs');
