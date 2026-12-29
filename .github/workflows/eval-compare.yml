@@ -120,7 +120,7 @@ jobs:
   # so we still get a partial comparison.
   # --------------------------------------------------------------------
   compare:
-    needs: evals
+    needs: [plan, evals]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     permissions:
