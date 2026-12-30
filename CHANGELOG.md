@@ -2,9 +2,18 @@
 
 All notable changes to the Conductor Skills plugin are documented here. Versions
 correspond to the shared `VERSION` file (see [PUBLISHING.md](PUBLISHING.md) for
-what that means across the four distribution channels).
+what that means across the five distribution channels).
 
 ## Unreleased
+
+## 1.9.1
+
+### Added
+
+- Pi package: `pi install npm:@conductor-oss/conductor-skills` installs the
+  skill and the five `/conductor*` commands in [Pi](https://pi.dev/). The
+  `pi-package` keyword makes the npm package eligible for the
+  [Pi package gallery](https://pi.dev/packages).
 
 ### Changed
 

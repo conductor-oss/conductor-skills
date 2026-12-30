@@ -573,6 +573,16 @@ npm install -g @conductor-oss/conductor-skills            # or keep the conducto
 
 The npm package bundles all skill content, so it works offline once installed. That makes it a good fit for CI and dev containers.
 
+### With Pi
+
+[Pi](https://pi.dev/) installs the npm package directly:
+
+```bash
+pi install npm:@conductor-oss/conductor-skills
+```
+
+This adds the skill and the `/conductor*` commands. To upgrade, run `pi update --extensions`. To uninstall, run `pi remove npm:@conductor-oss/conductor-skills`.
+
 ### Without Node.js
 
 **macOS / Linux**
