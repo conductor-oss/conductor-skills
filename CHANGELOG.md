@@ -4,6 +4,19 @@ All notable changes to the Conductor Skills plugin are documented here. Versions
 correspond to the shared `VERSION` file (see [PUBLISHING.md](PUBLISHING.md) for
 what that means across the four distribution channels).
 
+## Unreleased
+
+### Changed
+
+- `conductor_api.py get-execution` now leaves out tasks unless
+  `--include-tasks` is passed. Before, the flag had no effect and tasks were
+  always returned.
+
+### Fixed
+
+- `conductor_api.py search-workflows` now applies `--status` when `--query` is
+  also given.
+
 ## 1.9.0
 
 ### Added

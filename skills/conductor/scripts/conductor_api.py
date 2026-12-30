@@ -915,7 +915,7 @@ def main():
 
     p = sub.add_parser("get-execution", help="Get workflow execution status")
     p.add_argument("--id", required=True)
-    p.add_argument("--include-tasks", action="store_true")
+    p.add_argument("--include-tasks", action="store_true", help="Include the task list (omitted by default)")
 
     p = sub.add_parser("search-workflows", help="Search workflow executions")
     p.add_argument("--status", default=None)
