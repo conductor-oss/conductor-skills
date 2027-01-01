@@ -4,14 +4,15 @@ Maintainer-facing notes for releasing a new version of the Conductor Skills mark
 
 ## Distribution channels
 
-The plugin ships through four channels:
+The plugin ships through five channels:
 
 1. **Claude Code marketplace** — `/plugin install conductor@conductor-skills` (this repo's `.claude-plugin/marketplace.json`).
 2. **install.sh / install.ps1** — `curl ... | bash` for any of the 13 supported AI agents (downloads from GitHub raw).
 3. **npm** — `npm install -g @conductor-oss/conductor-skills` then `conductor-skills --agent <name>`. The npm package bundles all the same files and invokes the bundled `install.sh` / `install.ps1` with `CONDUCTOR_SKILLS_LOCAL_DIR=<package-root>` so the install scripts copy from the bundle instead of downloading.
 4. **OpenAI plugin directory** — ChatGPT desktop app and Codex. `scripts/build_openai_plugin.py` builds a ZIP from root `plugin.json`, `skills/`, `commands/`, the logo, and the licence. A person uploads the ZIP at https://platform.openai.com/plugins — the portal has no upload API.
+5. **Pi package gallery** — `pi install npm:@conductor-oss/conductor-skills`. It uses the same npm package, so there is no separate upload. The `pi-package` keyword in `package.json` makes the package eligible for https://pi.dev/packages, and the `pi` block tells Pi where the skill and commands are.
 
-All four channels share the same `VERSION` — bump it in one place; CI fails if any of the nine files listed in the release checklist below drift.
+All five channels share the same `VERSION` — bump it in one place; CI fails if any of the nine files listed in the release checklist below drift.
 
 ## Repo layout
 
@@ -105,7 +106,7 @@ A user installs via:
 
    To build the same ZIP locally: `python3 scripts/build_openai_plugin.py`.
 
-9. **Smoke-test the install** in a clean environment, hitting all three channels:
+9. **Smoke-test the install** in a clean environment, hitting these channels:
    ```bash
    # 1) Claude Code plugin path
    /plugin marketplace add conductor-oss/conductor-skills
@@ -118,6 +119,9 @@ A user installs via:
    npx @conductor-oss/conductor-skills --agent claude
    # or global:
    npm install -g @conductor-oss/conductor-skills && conductor-skills --agent cursor
+
+   # 4) Pi package path
+   pi install npm:@conductor-oss/conductor-skills
    ```
    Then in a Claude Code session: `/plugin` should list `conductor` at the new version, and `conductor-skills --version` (npm path) should print the same.
 

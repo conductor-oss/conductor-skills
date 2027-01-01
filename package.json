@@ -1,6 +1,6 @@
 {
   "name": "@conductor-oss/conductor-skills",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "description": "Conductor workflow orchestration skill for AI coding agents — Claude Code, Cursor, Codex, Gemini, Cline, Copilot, and more.",
   "bin": {
     "conductor-skills": "bin/conductor-skills.js"
@@ -47,9 +47,19 @@
     "orkes",
     "workflow",
     "orchestration",
-    "microservices"
+    "microservices",
+    "pi-package"
   ],
   "publishConfig": {
     "access": "public"
+  },
+  "pi": {
+    "skills": [
+      "./skills"
+    ],
+    "prompts": [
+      "./commands/*.md"
+    ],
+    "image": "https://raw.githubusercontent.com/conductor-oss/conductor-skills/main/assets/conductor.png"
   }
 }
