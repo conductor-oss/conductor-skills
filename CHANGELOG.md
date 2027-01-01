@@ -40,6 +40,23 @@ what that means across the four distribution channels).
 
 - `.openai/plugin.json`.
 
+## Unreleased
+
+### Added
+
+- ChatGPT/Codex plugin directory listing in the root `plugin.json`
+  (`extensions.com.openai`): Developer Tools category, real Orkes privacy and
+  terms links, square 512 px logo, and three default prompts.
+- `scripts/build-openai-plugin.sh` builds the dashboard upload ZIP, converting
+  each slash command into a `source-command-<name>` skill (the names the live
+  v1.6.6 listing already uses), and `validate_plugin.py` checks the listing
+  against the directory rules.
+
+### Removed
+
+- `.openai/plugin.json`, which OpenAI never read and which had placeholder
+  `example.com` links.
+
 ## 1.8.0
 
 ### Added
